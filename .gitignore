@@ -9,3 +9,6 @@ __pycache__/
 !.env.example
 /.secrets/
 .pytest_cache/
+# Manuels tiers : conserver localement ; versionner les liens et le catalogue.
+/documents/pompes/*.pdf
+/documents/compresseurs/*.pdf

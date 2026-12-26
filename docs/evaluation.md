@@ -41,3 +41,7 @@ Une question française générale sur les pièces de rechange du manuel anglais
 Le code et les tests fournis constituent une démonstration intégrée ; ces éléments ne doivent pas être présentés comme des validations déjà obtenues.
 
 Le test visuel réel a obtenu une observation Moondream non vide et retrouvé la même figure Transformer à la page 3 avec CLIP, en mode Hugging Face hors ligne. Voir [verification-photo.json](verification-photo.json). Il ne mesure ni la reconnaissance d’un équipement inconnu ni la justesse d’un diagnostic.
+
+## Premier lot documentaire supplémentaire
+
+Dix manuels ont été téléchargés et classés localement : cinq de pompes et cinq de compresseurs, soit 254 pages. Le [catalogue](../corpus/README.md) conserve les sources, versions, empreintes et pages de contrôle. Les droits d’utilisation restent à confirmer ; ces fichiers ne sont pas encore ajoutés aux autorisations applicatives ni aux index. Le [contrôle qualité](../corpus/controle-qualite.md) distingue détection automatique, examen visuel d’échantillons et validations non obtenues. Ce premier lot ne remplit pas encore l’objectif final de 30 à 50 documents autorisés.

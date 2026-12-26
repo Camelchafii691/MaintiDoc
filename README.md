@@ -4,6 +4,17 @@ Assistant documentaire multimodal pour les techniciens de maintenance : PDF, tab
 
 Le socle de la première partie est conservé : LlamaIndex/PyMuPDF, Nomic via Ollama, PGVector, OpenCLIP, descriptions Moondream, Qwen et LangChain. Les étapes suivantes l’étendent dans une seule application.
 
+## Premier lot de manuels de maintenance
+
+Le dossier [corpus](corpus/README.md) décrit cinq manuels de pompes et cinq de compresseurs : fabricant, modèle, version, provenance, empreinte SHA256 et pages de contrôle. Les PDF tiers sont conservés localement sous `documents/pompes/` et `documents/compresseurs/`, sans être publiés sur GitHub.
+
+```sh
+uv run python scripts/preparer_corpus.py --download
+uv run python scripts/preparer_corpus.py --check
+```
+
+La récupération ne modifie ni les identités, ni leurs droits d’accès, ni les index. Les points à confirmer avec le professeur — PGVector ou Qdrant/BGE-M3, volume final et autorisations du corpus — sont préparés dans [validation-attendue.md](corpus/validation-attendue.md). Ce lot de dix documents prépare le corpus final ; il ne constitue pas encore les 30 à 50 documents autorisés demandés dans la feuille de route.
+
 | Étape | Ajout |
 | --- | --- |
 | 2 — fine-tuning | Fusion texte/images par rangs réciproques, reranker optionnel initial/adapté, entraînement reproductible, nDCG@5 et MRR@10, sorties Pydantic |
