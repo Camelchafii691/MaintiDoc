@@ -2,13 +2,13 @@ import hashlib
 import json
 from pathlib import Path
 
-import ollama
 import psycopg
 
 from description_images import decrire_image
 from lecture_document import lire_document
 from recherche_images import URL, encoder_photo
-from configuration import chemin_donnees
+from configuration import chemin_donnees, stockage
+from vectorisation import encoder_textes
 
 
 def decouper(contenu):
@@ -25,15 +25,7 @@ def decouper(contenu):
 
 
 def vectoriser_textes(textes):
-    vecteurs = []
-    for debut in range(0, len(textes), 16):
-        lot = textes[debut:debut + 16]
-        reponse = ollama.embed(
-            model="nomic-embed-text",
-            input=[f"search_document: {texte}" for texte in lot],
-        )
-        vecteurs.extend(json.dumps(vecteur) for vecteur in reponse.embeddings)
-    return vecteurs
+    return encoder_textes(textes)
 
 
 def indexer_document(chemin, nom_original):
@@ -68,12 +60,17 @@ def indexer_document(chemin, nom_original):
             str(fichier),
             image["page"],
             description,
-            json.dumps(encoder_photo(fichier)),
+            encoder_photo(fichier),
         ))
 
     vecteurs_descriptions = vectoriser_textes([
         description for _, _, description, _ in figures
     ])
+
+    if stockage() == "qdrant":
+        from stockage_qdrant import enregistrer_document
+        enregistrer_document(document, empreinte, extraits, vecteurs_texte, figures, vecteurs_descriptions)
+        return document, pages, len(extraits), len(figures)
 
     with psycopg.connect(URL, connect_timeout=10) as base:
         base.execute("SELECT pg_advisory_xact_lock(hashtext(%s)::bigint)", (document,))
@@ -85,7 +82,7 @@ def indexer_document(chemin, nom_original):
                 INSERT INTO passages (document, page, type, contenu, embedding)
                 VALUES (%s, %s, %s, %s, %s::vector)
             """, [
-                (document, page, type_passage, texte, vecteur)
+                (document, page, type_passage, texte, json.dumps(vecteur))
                 for (page, type_passage, texte), vecteur in zip(
                     extraits, vecteurs_texte, strict=True
                 )
@@ -98,7 +95,7 @@ def indexer_document(chemin, nom_original):
                 )
                 VALUES (%s, %s, %s, %s, %s::vector, %s::vector)
             """, [
-                (fichier, document, page, description, vecteur_image, vecteur_texte)
+                (fichier, document, page, description, json.dumps(vecteur_image), json.dumps(vecteur_texte))
                 for (fichier, page, description, vecteur_image), vecteur_texte in zip(
                     figures, vecteurs_descriptions, strict=True
                 )

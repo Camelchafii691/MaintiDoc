@@ -62,6 +62,36 @@ Ouvrir http://localhost:8501 : l’identité configurée dans le fichier privé 
 
 Pour un nouveau PDF, un administrateur ajoute à `documents` de l’identité son identifiant versionné : `<nom-sans-extension>-<12 premiers caractères SHA256 du fichier>.pdf`. L’import vérifie cette autorisation avant toute indexation. Une modification du fichier produit une nouvelle version, à autoriser à son tour. Il n’y a aucun accès global implicite aux documents.
 
+### Choisir le stockage documentaire
+
+`MAINTIDOC_STORAGE=pgvector` (valeur par défaut) conserve PostgreSQL et Nomic, avec les index existants. `MAINTIDOC_STORAGE=qdrant` utilise BGE-M3 via Ollama pour les textes et les descriptions, et conserve OpenCLIP ViT-B-32 pour les images. Pour activer Qdrant dans `.env` :
+
+```dotenv
+MAINTIDOC_STORAGE=qdrant
+QDRANT_URL=http://127.0.0.1:6333
+QDRANT_API_KEY=
+MAINTIDOC_QDRANT_PREFIX=maintidoc
+MAINTIDOC_BGE_MODEL=bge-m3
+```
+
+```sh
+ollama pull bge-m3
+docker compose up -d qdrant
+uv run --locked --env-file .env python scripts/verifier_stockage.py documents/manuel-maintenance-Goulds-e-HM.pdf
+```
+
+Le script sélectionne une identité déjà autorisée pour la version exacte du PDF (`--user` permet de préciser laquelle), importe deux fois le manuel et vérifie les compteurs, les recherches texte/image/photo, la page 3, une réponse sourcée et le refus d'un document non autorisé. Il écrit un rapport local dans `resultats/verification-stockage-qdrant.json`. Le contrôle de page et la question de ce script sont propres au manuel Goulds de démonstration.
+
+Les collections `<préfixe>_passages` et `<préfixe>_images` sont créées au premier import avec des vecteurs de 1024 dimensions pour BGE-M3 et 512 pour CLIP. Chaque point conserve le document versionné, l'empreinte SHA256 complète comme version, la page PDF et le type de contenu. Les identifiants stables remplacent les points à la réindexation, puis les segments devenus inutiles sont supprimés. Les écritures entre collections ne sont pas transactionnelles : un import interrompu doit être relancé. Les recherches filtrent le document exact et `/documents` filtre les autorisations de l'identité.
+
+Les index des deux stockages sont indépendants : un changement de mode nécessite un import dans le stockage choisi. Pour revenir à PGVector, définir `MAINTIDOC_STORAGE=pgvector`, démarrer `postgres`, initialiser son schéma si nécessaire et redémarrer l'API. Pour vérifier son index existant sans le modifier :
+
+```sh
+MAINTIDOC_STORAGE=pgvector uv run --env-file .env python scripts/verifier_stockage.py documents/manuel-maintenance-Goulds-e-HM.pdf --skip-index
+```
+
+En Docker intégré, l'API utilise automatiquement `http://qdrant:6333`. Les variables `.env` sont chargées avec `uv run --env-file .env` pour les commandes locales ; redémarrer l'API après leur modification.
+
 OpenCLIP télécharge ses poids à la première indexation. Après mise en cache, `HF_HUB_OFFLINE=1` interdit les téléchargements Hugging Face. Les trois modèles Ollama doivent aussi être déjà disponibles.
 
 Les empreintes des modèles utilisés sont enregistrées dans `modeles.lock.json` ; `uv run --env-file .env python scripts/verifier_modeles.py` contrôle les modèles Ollama installés. Le reranker initial est fixé à une révision Hugging Face précise. Le prompt de l’agent est versionné dans `agent_maintenance.py`.

@@ -14,7 +14,7 @@ def fusionner(listes, limite=10):
     return [candidats[c] for c in sorted(scores, key=scores.get, reverse=True)[:limite]]
 
 
-def rechercher(question, document, *, photo=None, limite=5):
+def rechercher(question, document, *, photo=None, limite=8):
     textes = chercher_passages(question, limite=10, document=document)
     descriptions = [(d, p, "image", texte, distance) for d, p, _, texte, distance
                     in chercher_images(texte=question, limite=5, document=document)]

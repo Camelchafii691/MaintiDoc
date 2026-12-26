@@ -3,22 +3,22 @@ import json
 import subprocess
 from pathlib import Path
 
-import ollama
 import psycopg
 
 DOCUMENT_DEMO = "attention-is-all-you-need.pdf"
-from configuration import url_postgres
+from configuration import url_postgres, stockage
+from vectorisation import encoder_textes
 
 URL = url_postgres()
 DOCKER = "/Applications/Docker.app/Contents/Resources/bin/docker"
 
 
 def chercher_passages(question, limite=3, *, document=DOCUMENT_DEMO):
-    reponse = ollama.embed(
-        model="nomic-embed-text",
-        input=f"search_query: {question}",
-    )
-    vecteur = json.dumps(reponse.embeddings[0])
+    vecteurs = encoder_textes([question], requete=True)
+    if stockage() == "qdrant":
+        from stockage_qdrant import rechercher
+        return rechercher(vecteurs[0], document=document, limite=limite)
+    vecteur = json.dumps(vecteurs[0])
 
     requete = """
         SELECT document, page, type, contenu,

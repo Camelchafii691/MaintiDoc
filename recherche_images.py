@@ -4,12 +4,12 @@ import subprocess
 from pathlib import Path
 from functools import lru_cache
 
-import ollama
 import psycopg
 
 from recherche import DOCUMENT_DEMO
 
-from configuration import url_postgres
+from configuration import url_postgres, stockage
+from vectorisation import encoder_textes
 
 URL = url_postgres()
 DOCKER = "/Applications/Docker.app/Contents/Resources/bin/docker"
@@ -45,11 +45,11 @@ def chercher_images(texte=None, photo=None, limite=3, *, document=DOCUMENT_DEMO)
         vecteur = encoder_photo(photo)
     else:
         colonne = "embedding_description"
-        reponse = ollama.embed(
-            model="nomic-embed-text",
-            input=f"search_query: {texte}",
-        )
-        vecteur = reponse.embeddings[0]
+        vecteur = encoder_textes([texte], requete=True)[0]
+
+    if stockage() == "qdrant":
+        from stockage_qdrant import rechercher
+        return rechercher(vecteur, document=document, images=True, photo=photo is not None, limite=limite)
 
     requete = f"""
         SELECT document, page, fichier, description,

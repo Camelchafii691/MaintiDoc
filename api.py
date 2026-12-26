@@ -126,9 +126,12 @@ def moi(s: Session):
 @app.get("/documents")
 def documents(s: Session):
     import psycopg
-    from configuration import url_postgres
+    from configuration import url_postgres, stockage
     u, _ = s
     u.autoriser("documents:read")
+    if stockage() == "qdrant":
+        from stockage_qdrant import lister_documents
+        return {"documents": lister_documents(u.documents)}
     with psycopg.connect(url_postgres(), connect_timeout=10) as base:
         lignes = base.execute("SELECT DISTINCT document FROM passages WHERE document=ANY(%s) ORDER BY document", (list(u.documents),)).fetchall()
     return {"documents": [x[0] for x in lignes]}

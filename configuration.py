@@ -5,6 +5,25 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent
 
 
+def stockage():
+    mode = os.getenv("MAINTIDOC_STORAGE", "pgvector").strip().lower()
+    if mode not in {"pgvector", "qdrant"}:
+        raise ValueError("MAINTIDOC_STORAGE doit être pgvector ou qdrant.")
+    return mode
+
+
+def url_qdrant():
+    return os.getenv("QDRANT_URL", "http://127.0.0.1:6333")
+
+
+def prefixe_qdrant():
+    return os.getenv("MAINTIDOC_QDRANT_PREFIX", "maintidoc")
+
+
+def modele_embedding():
+    return os.getenv("MAINTIDOC_BGE_MODEL", "bge-m3") if stockage() == "qdrant" else "nomic-embed-text"
+
+
 def chemin_donnees(nom):
     dossier = Path(os.getenv("MAINTIDOC_DATA_DIR", str(RACINE / "resultats")))
     dossier.mkdir(parents=True, exist_ok=True)

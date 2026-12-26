@@ -18,6 +18,7 @@ dependencies = [
     "pymupdf>=2.2",
     "python-multipart>=0.0.20",
     "python-telegram-bot>=22,<23",
+    "qdrant-client>=1.21.0",
     "streamlit>=1.68.0",
     "torch>=2.6",
     "torchvision>=0.21",

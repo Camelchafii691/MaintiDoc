@@ -1,4 +1,10 @@
 services:
+  qdrant:
+    image: qdrant/qdrant
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
   postgres:
     image: pgvector/pgvector:pg17
     environment:
@@ -24,6 +30,11 @@ services:
       MAINTIDOC_IDENTITIES_FILE: /app/.secrets/identities.json
       MAINTIDOC_DATA_DIR: /app/resultats
       DATABASE_URL: postgresql://maintidoc:${POSTGRES_PASSWORD:-maintidoc_local}@postgres:5432/maintidoc
+      MAINTIDOC_STORAGE: ${MAINTIDOC_STORAGE:-pgvector}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      MAINTIDOC_QDRANT_PREFIX: ${MAINTIDOC_QDRANT_PREFIX:-maintidoc}
+      MAINTIDOC_BGE_MODEL: ${MAINTIDOC_BGE_MODEL:-bge-m3}
       OLLAMA_HOST: http://host.docker.internal:11434
       MAINTIDOC_CHAT_MODEL: ${MAINTIDOC_CHAT_MODEL:-qwen3:4b}
       MAINTIDOC_VISION_MODEL: ${MAINTIDOC_VISION_MODEL:-moondream:1.8b}
@@ -65,3 +76,4 @@ services:
       api: {condition: service_healthy}
 volumes:
   maintidoc_data:
+  qdrant_data:

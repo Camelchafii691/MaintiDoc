@@ -14,3 +14,16 @@ def test_fusion_dedoublonne_et_recompense_sources():
     a = ('manuel.pdf', 1, 'texte', 'Passage A', .1)
     b = ('manuel.pdf', 2, 'texte', 'Passage B', .2)
     assert fusionner([[a, b], [b]]) == [b, a]
+
+
+def test_fusion_conserve_instruction_apres_sommaire_et_figures(monkeypatch):
+    import recherche_multimodale as r
+    monkeypatch.setenv('MAINTIDOC_RERANKER', 'none')
+    textes = [('manuel.pdf', page, 'texte', texte, .1 + i / 100)
+              for i, (page, texte) in enumerate([
+                  (3, 'Introduction'), (2, 'Sommaire'), (2, 'Table des sections'),
+                  (1, 'Couverture'), (3, 'Only use original spare parts')])]
+    images = [('manuel.pdf', n, f'figure-{n}.jpg', f'Description {n}', .2) for n in range(1, 4)]
+    monkeypatch.setattr(r, 'chercher_passages', lambda *a, **kw: textes)
+    monkeypatch.setattr(r, 'chercher_images', lambda *a, **kw: images)
+    assert textes[-1] in r.rechercher('Quelles pièces utiliser ?', 'manuel.pdf')
