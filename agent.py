@@ -6,6 +6,8 @@ from langchain_ollama import ChatOllama
 
 from recherche import DOCUMENT_DEMO, chercher_passages
 from recherche_images import chercher_images
+from configuration import modele_chat
+from reranker import reclasser_passages
 
 
 def formater_figures(figures):
@@ -19,7 +21,8 @@ def repondre_agent(question, photo=None, *, document=DOCUMENT_DEMO):
     @tool
     def rechercher_texte(requete: str) -> str:
         """Cherche une explication ou une donnée dans le texte et les tableaux."""
-        passages = chercher_passages(requete, limite=3, document=document)
+        candidats = chercher_passages(requete, limite=10, document=document)
+        passages = reclasser_passages(requete, candidats, limite=3)
 
         return "\n\n".join(
             f"{nom_pdf} — page {page} — {type_passage}\n{contenu}"
@@ -44,7 +47,7 @@ def repondre_agent(question, photo=None, *, document=DOCUMENT_DEMO):
         outils.append(comparer_photo)
         question += "\nUne photo est jointe à cette question."
 
-    modele = ChatOllama(model="qwen3:4b", temperature=0, reasoning=False)
+    modele = ChatOllama(model=modele_chat(), temperature=0, reasoning=False)
     agent = create_agent(
         model=modele,
         tools=outils,

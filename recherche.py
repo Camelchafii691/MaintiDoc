@@ -7,7 +7,9 @@ import ollama
 import psycopg
 
 DOCUMENT_DEMO = "attention-is-all-you-need.pdf"
-URL = "postgresql://maintidoc:maintidoc_local@127.0.0.1:5433/maintidoc"
+from configuration import url_postgres
+
+URL = url_postgres()
 DOCKER = "/Applications/Docker.app/Contents/Resources/bin/docker"
 
 

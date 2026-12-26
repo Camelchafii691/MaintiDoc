@@ -3,10 +3,12 @@ from pathlib import Path
 
 import ollama
 
+from configuration import modele_vision
+
 
 def decrire_image(fichier):
     reponse = ollama.generate(
-        model="moondream:1.8b",
+        model=modele_vision(),
         prompt="Describe this image.",
         images=[fichier.read_bytes()],
         options={"temperature": 0, "num_predict": 120},

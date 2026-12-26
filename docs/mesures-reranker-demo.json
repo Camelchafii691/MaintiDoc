@@ -1,0 +1,183 @@
+{
+  "queries": 4,
+  "verified": false,
+  "scope": "pool de candidats fixe, mêmes documents dans train et évaluation : pas une mesure de généralisation inter-documents",
+  "models": {
+    "none": "nomic-embed-text",
+    "initial": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+    "adapted": "models/reranker-maintidoc-demo"
+  },
+  "metrics": {
+    "none": {
+      "ndcg@5": 0.75,
+      "mrr@10": 0.6666666666666666
+    },
+    "initial": {
+      "ndcg@5": 0.875,
+      "mrr@10": 0.8333333333333334
+    },
+    "adapted": {
+      "ndcg@5": 0.8576691395183482,
+      "mrr@10": 0.8125
+    }
+  },
+  "details": [
+    {
+      "query_id": "evaluation-1",
+      "mode": "none",
+      "ndcg@5": 0.5,
+      "mrr@10": 0.3333333333333333,
+      "ranking": [
+        "ehm-p3",
+        "ehm-p5",
+        "ehm-p7",
+        "ehm-p4",
+        "ehm-p6"
+      ]
+    },
+    {
+      "query_id": "evaluation-1",
+      "mode": "initial",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p7",
+        "ehm-p3",
+        "ehm-p6",
+        "ehm-p4",
+        "ehm-p5"
+      ]
+    },
+    {
+      "query_id": "evaluation-1",
+      "mode": "adapted",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p7",
+        "ehm-p4",
+        "ehm-p3",
+        "ehm-p5",
+        "ehm-p6"
+      ]
+    },
+    {
+      "query_id": "evaluation-2",
+      "mode": "none",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p7",
+        "ehm-p5",
+        "ehm-p6",
+        "ehm-p3",
+        "ehm-p4"
+      ]
+    },
+    {
+      "query_id": "evaluation-2",
+      "mode": "initial",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p7",
+        "ehm-p4",
+        "ehm-p5",
+        "ehm-p6",
+        "ehm-p3"
+      ]
+    },
+    {
+      "query_id": "evaluation-2",
+      "mode": "adapted",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p7",
+        "ehm-p4",
+        "ehm-p5",
+        "ehm-p6",
+        "ehm-p3"
+      ]
+    },
+    {
+      "query_id": "evaluation-3",
+      "mode": "none",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p4",
+        "ehm-p6",
+        "ehm-p5",
+        "ehm-p7",
+        "ehm-p3"
+      ]
+    },
+    {
+      "query_id": "evaluation-3",
+      "mode": "initial",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p4",
+        "ehm-p5",
+        "ehm-p7",
+        "ehm-p6",
+        "ehm-p3"
+      ]
+    },
+    {
+      "query_id": "evaluation-3",
+      "mode": "adapted",
+      "ndcg@5": 1.0,
+      "mrr@10": 1.0,
+      "ranking": [
+        "ehm-p4",
+        "ehm-p5",
+        "ehm-p7",
+        "ehm-p6",
+        "ehm-p3"
+      ]
+    },
+    {
+      "query_id": "evaluation-4",
+      "mode": "none",
+      "ndcg@5": 0.5,
+      "mrr@10": 0.3333333333333333,
+      "ranking": [
+        "ehm-p7",
+        "ehm-p5",
+        "ehm-p6",
+        "ehm-p4",
+        "ehm-p3"
+      ]
+    },
+    {
+      "query_id": "evaluation-4",
+      "mode": "initial",
+      "ndcg@5": 0.5,
+      "mrr@10": 0.3333333333333333,
+      "ranking": [
+        "ehm-p7",
+        "ehm-p4",
+        "ehm-p6",
+        "ehm-p5",
+        "ehm-p3"
+      ]
+    },
+    {
+      "query_id": "evaluation-4",
+      "mode": "adapted",
+      "ndcg@5": 0.43067655807339306,
+      "mrr@10": 0.25,
+      "ranking": [
+        "ehm-p4",
+        "ehm-p7",
+        "ehm-p5",
+        "ehm-p6",
+        "ehm-p3"
+      ]
+    }
+  ],
+  "latency_seconds": 45.13492887499888
+}

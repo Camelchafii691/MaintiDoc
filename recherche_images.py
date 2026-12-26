@@ -2,26 +2,34 @@ import argparse
 import json
 import subprocess
 from pathlib import Path
+from functools import lru_cache
 
 import ollama
 import psycopg
 
 from recherche import DOCUMENT_DEMO
 
-URL = "postgresql://maintidoc:maintidoc_local@127.0.0.1:5433/maintidoc"
+from configuration import url_postgres
+
+URL = url_postgres()
 DOCKER = "/Applications/Docker.app/Contents/Resources/bin/docker"
 
 
-def encoder_photo(fichier):
+@lru_cache(maxsize=1)
+def charger_clip():
     import open_clip
-    import torch
-    from PIL import Image
-
     modele, _, preparer = open_clip.create_model_and_transforms(
         "ViT-B-32",
         pretrained="laion2b_s34b_b79k",
     )
     modele.eval()
+    return modele, preparer
+
+
+def encoder_photo(fichier):
+    import torch
+    from PIL import Image
+    modele, preparer = charger_clip()
 
     with Image.open(fichier) as image:
         pixels = preparer(image.convert("RGB")).unsqueeze(0)

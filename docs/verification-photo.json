@@ -1,0 +1,10 @@
+{
+  "photo_de_demo": "page-03-image-11.png",
+  "observation_automatique_non_verifiee": "The image presents a detailed diagram of a computer's central processing unit (CPU), which is a complex system of interconnected components. The CPU is divided into two main sections, each with its own set of instructions and functions. The top section is a vertical stack of instructions, while the bottom section is a horizontal stack. The CPU is powered by a dual-head processor, which is responsible for executing instructions. The diagram also includes labels for various components, such as the input, output, and memory.",
+  "clip": {
+    "document": "attention-is-all-you-need.pdf",
+    "page": 3,
+    "distance": 0.0
+  },
+  "scope": "Appels réels VLM et CLIP sur une figure indexée ; aucun diagnostic terrain validé."
+}

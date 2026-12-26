@@ -8,6 +8,7 @@ import psycopg
 from description_images import decrire_image
 from lecture_document import lire_document
 from recherche_images import URL, encoder_photo
+from configuration import chemin_donnees
 
 
 def decouper(contenu):
@@ -50,7 +51,7 @@ def indexer_document(chemin, nom_original):
 
     vecteurs_texte = vectoriser_textes([texte for _, _, texte in extraits])
 
-    dossier_images = Path(__file__).resolve().parent / "resultats" / "images_importees"
+    dossier_images = chemin_donnees("images_importees")
     figures = []
 
     for image in images:
