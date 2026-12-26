@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-19",
+  "simulation": true,
+  "checks": [
+    {
+      "route": "/documents",
+      "status": 200,
+      "latency_seconds": 0.32144725000398466
+    },
+    {
+      "route": "/ask",
+      "status": 200,
+      "latency_seconds": 108.93294558400521
+    },
+    {
+      "route": "/drafts",
+      "status": 201,
+      "latency_seconds": 2.6907681670054444
+    },
+    {
+      "route": "/equipment/POMPE-01/tickets",
+      "status": 200,
+      "latency_seconds": 0.913865791997523
+    },
+    {
+      "route": "/drafts/0a988056bcf14982869647a00948b54e/approve",
+      "status": 200,
+      "latency_seconds": 0.8965906250014086
+    },
+    {
+      "route": "/drafts/0a988056bcf14982869647a00948b54e/approve",
+      "status": 200,
+      "latency_seconds": 0.010186624997004401
+    }
+  ],
+  "rag": {
+    "reponse": "Selon la section Spare parts, il faut utiliser uniquement les pièces originales pour remplacer les composants usés ou défectueux. Le manuel est 'manuel-maintenance-Goulds-e-HM-518bcc3e0f1b.pdf' et la page 3 indique cette information.",
+    "citations": [
+      {
+        "document": "manuel-maintenance-Goulds-e-HM-518bcc3e0f1b.pdf",
+        "page": 3,
+        "type": "texte",
+        "extrait": "of the product. 1.4 Warranty For information about warranty, see the sales contract. 1.5 Spare parts WARNING: Only use original spare parts to replace any worn or faulty components. The use of unsuitable spare parts may cause malfunctions, damage, and injuries as well as void the guar- antee. For more information about the product's spare parts, refer to the Sales and Service department. 1.6 Declaration of Conformity We at, Xylem Inc./Goulds Water Technology 1 Goulds Drive Auburn, NY 13021 Declare that the following products: NPE, MCS, MCC, 3642/3752, 3656, 3656 SP, GB, e-SV, SVI, NPO, Prime Line SP, HB, e-HM, HMS, LC, NPV, LB, LBS comply with Machine Directive 06/42/EC. This equipment is intended to be incorporated with machinery covered by this direc- tive, but must not be put into service until the machinery into which it is to be incorporated has been declared in conformity with the actual provisions of the directive. Nick Daddabbo Industrial Product Engineer 2 Transportation and Storage 2.1 Inspect the delivery 1. Check the outside of the package. 2. Notify our distributor within eight days"
+      },
+      {
+        "document": "manuel-maintenance-Goulds-e-HM-518bcc3e0f1b.pdf",
+        "page": 7,
+        "type": "tableau",
+        "extrait": "primed. Repeat the instructions in Prime the pump (page 5). The pump’s de- livery is re- duced. | • Check for restrictions in the piping system. • Wrong rotation of the impeller (three-phase). Check the direction of rotation. • The pump is not correctly primed. Repeat the instructions in Prime the pump (page 5)."
+      }
+    ],
+    "incertitudes": [],
+    "clarification": "Aucune",
+    "outils": [
+      "recherche_documentaire"
+    ],
+    "brouillon": null
+  },
+  "ticket": {
+    "status": "cree",
+    "idempotent": true,
+    "approval_test": "action humaine simulée par le test, service fictif"
+  }
+}

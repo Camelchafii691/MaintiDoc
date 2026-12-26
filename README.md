@@ -1,74 +1,161 @@
-# MaintiDoc — TP 1
+# MaintiDoc
 
-MaintiDoc est un assistant documentaire pour les techniciens de maintenance. Il indexe les textes, tableaux et images d’un PDF et répond aux questions en citant le document et les pages utilisées. Une photo jointe peut être comparée aux figures indexées.
+Assistant documentaire multimodal pour les techniciens de maintenance : PDF, tableaux, figures, photos, réponses sourcées, historique MCP et tickets **créés seulement après approbation humaine**. Le service de maintenance fourni est une simulation locale ; aucun équipement n’est piloté.
 
-| Fonction | Implémentation |
+Le socle de la première partie est conservé : LlamaIndex/PyMuPDF, Nomic via Ollama, PGVector, OpenCLIP, descriptions Moondream, Qwen et LangChain. Les étapes suivantes l’étendent dans une seule application.
+
+| Étape | Ajout |
 | --- | --- |
-| Lecture du PDF | LlamaIndex et PyMuPDF pour le texte, les tableaux et les images intégrées |
-| Indexation | Nomic Embed Text via Ollama pour les passages et les descriptions, PostgreSQL avec PGVector pour la recherche par similarité |
-| Recherche d’images | OpenCLIP ViT-B/32 pour comparer les visuels, Moondream pour générer les descriptions, légendes du PDF lorsqu’elles sont disponibles |
-| Réponse sourcée | Agent LangChain et Qwen3 via Ollama, avec des outils de recherche dans le texte et les tableaux, de recherche de figures et de comparaison de photos |
-| Interface | Streamlit pour importer, analyser et indexer les PDF, puis poser des questions |
+| 2 — fine-tuning | Fusion texte/images par rangs réciproques, reranker optionnel initial/adapté, entraînement reproductible, nDCG@5 et MRR@10, sorties Pydantic |
+| 3 — agentique/MCP | Outils MCP authentifiés, workflow LangGraph persistant, brouillon, interruption, approbation du contenu exact, annulation, idempotence |
+| 4 — clients/sécurité | API FastAPI commune, Streamlit, bot Telegram, identités et autorisations serveur, limites de fichiers/appels, Compose, tests |
 
-## Installation
+## Installation locale
 
-Installer Docker avec Compose, Ollama et `uv`. Démarrer Docker et Ollama, puis exécuter ces commandes à la racine du dépôt.
+Prérequis : Python 3.13+, `uv`, Docker avec Compose, Ollama. Depuis la racine :
 
 ```sh
 uv sync --locked
+cp .env.example .env
+uv run python scripts/initialiser_demo.py
 ollama pull qwen3:4b
 ollama pull nomic-embed-text
 ollama pull moondream:1.8b
-docker compose up -d --wait
+docker compose up -d --wait postgres
+uv run --env-file .env python scripts/initialiser_base.py
 ```
 
-Si `docker` n’est pas dans le `PATH` sur macOS, utiliser `"/Applications/Docker.app/Contents/Resources/bin/docker"` dans les commandes Docker. PostgreSQL écoute sur le port `5433` et Ollama sur le port `11434`. OpenCLIP télécharge ses poids lors de la première indexation d’un PDF contenant des images.
+Le script d’identité ne remplace aucun fichier existant. Il crée une clé privée dans `.secrets/identities.json` (champ `users[0].api_key`), avec accès aux deux PDF présents dans `documents/` et aux équipements fictifs `POMPE-01` et `COMPRESSEUR-01`. Ce fichier est ignoré par Git et Docker.
 
-### Initialiser PGVector
-
-Sur une base neuve, exécuter ce bloc avant le premier import. Il peut être relancé sur une base déjà initialisée.
+Dans deux terminaux :
 
 ```sh
-docker compose exec -T postgres psql -U maintidoc -d maintidoc -v ON_ERROR_STOP=1 <<'SQL'
-BEGIN;
-CREATE EXTENSION IF NOT EXISTS vector;
-
-CREATE TABLE IF NOT EXISTS passages (
-    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    document text NOT NULL,
-    page integer NOT NULL,
-    type text NOT NULL,
-    contenu text NOT NULL,
-    embedding vector(768) NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS images (
-    fichier text PRIMARY KEY,
-    document text NOT NULL,
-    page integer NOT NULL,
-    description text NOT NULL,
-    embedding_image vector(512) NOT NULL,
-    embedding_description vector(768) NOT NULL
-);
-COMMIT;
-SQL
+uv run --env-file .env uvicorn api:app --host 127.0.0.1 --port 8000
 ```
-
-### Lancer Streamlit
 
 ```sh
-uv run streamlit run app.py
+uv run --env-file .env streamlit run app.py
 ```
 
-Ouvrir l’adresse affichée dans le terminal, généralement `http://localhost:8501`. Dans **Importer un PDF**, sélectionner le fichier puis cliquer sur **Indexer le PDF**. Attendre la confirmation avant de poser une question. Répéter l’import pour interroger un autre document.
+Ouvrir http://localhost:8501 et saisir la clé personnelle. Documentation API : http://localhost:8000/docs. Dans **Authorize**, saisir cette même clé Bearer. `/health` est public ; toutes les routes métier exigent une identité.
 
-## Démonstration
+### Lancer sur son Mac sans copier la clé
 
-| PDF | Question | Réponse attendue |
-| --- | --- | --- |
-| `documents/manuel-maintenance-Goulds-e-HM.pdf` | Quel type de pièces de rechange faut-il utiliser pour remplacer un composant usé ou défectueux ? | Des pièces de rechange d’origine uniquement. Page 3 du PDF, section 1.5 « Spare parts ». |
-| `documents/attention-is-all-you-need.pdf` | Combien de couches identiques contient l’encodeur du Transformer ? | Six couches, page 3 du PDF. |
+Garder l’API lancée dans le premier terminal. Dans le second, remplacer la commande Streamlit par :
 
-Pour essayer la recherche visuelle, joindre une capture de la figure 1 de l’article et demander à quelle figure elle correspond. Vérifier que le résultat mentionne la figure 1 à la page 3.
+```sh
+uv run --env-file .env python lancer_web.py
+```
 
-Les numéros cités correspondent aux pages du fichier PDF. Les descriptions d’images sont générées automatiquement et peuvent être vérifiées dans le document. Le lecteur traite les PDF dotés d’une couche texte et extrait les images intégrées ainsi que les tableaux détectés par PyMuPDF.
+Ouvrir http://localhost:8501 : l’identité configurée dans le fichier privé est utilisée automatiquement. Aucun secret n’est affiché ni ajouté à la commande. Le lancement est limité à `127.0.0.1` et l’API continue de vérifier les permissions. Avec plusieurs identités, préciser `--user identifiant`. Ce mode donne accès à l’identité choisie aux personnes qui utilisent cette interface sur le Mac ; le lancement Streamlit habituel conserve la saisie de clé.
+
+Pour un nouveau PDF, un administrateur ajoute à `documents` de l’identité son identifiant versionné : `<nom-sans-extension>-<12 premiers caractères SHA256 du fichier>.pdf`. L’import vérifie cette autorisation avant toute indexation. Une modification du fichier produit une nouvelle version, à autoriser à son tour. Il n’y a aucun accès global implicite aux documents.
+
+OpenCLIP télécharge ses poids à la première indexation. Après mise en cache, `HF_HUB_OFFLINE=1` interdit les téléchargements Hugging Face. Les trois modèles Ollama doivent aussi être déjà disponibles.
+
+Les empreintes des modèles utilisés sont enregistrées dans `modeles.lock.json` ; `uv run --env-file .env python scripts/verifier_modeles.py` contrôle les modèles Ollama installés. Le reranker initial est fixé à une révision Hugging Face précise. Le prompt de l’agent est versionné dans `agent_maintenance.py`.
+
+### Docker sur ce Mac
+
+Si `docker compose` est introuvable mais Docker installé, le binaire Compose peut se trouver à :
+
+```sh
+/Applications/Docker.app/Contents/Resources/cli-plugins/docker-compose version
+```
+
+Démarrer Docker Desktop avant les commandes. Les anciennes installations déplacées depuis `/Volumes/Docker` peuvent laisser des raccourcis de plugins invalides.
+
+## Démonstration complète
+
+1. Importer et indexer `documents/manuel-maintenance-Goulds-e-HM.pdf`.
+2. Demander : « Selon la section Spare parts, quelles pièces faut-il utiliser ? » Vérifier la référence à la page 3 du fichier PDF.
+3. Joindre une photographie et demander les références pertinentes. Une ressemblance visuelle ne prouve ni le modèle ni le diagnostic ; l’assistant peut demander une clarification.
+4. Consulter l’historique de `POMPE-01`, puis préparer un brouillon via le formulaire ou demander explicitement à l’agent de le préparer.
+5. Lire l’équipement, le titre et le constat. Aucun ticket n’existe à ce stade.
+6. Cocher l’approbation du contenu exact et cliquer **Approuver et créer**, ou **Annuler le brouillon**.
+7. Vérifier le ticket dans la liste. Répéter l’approbation renvoie le même ticket.
+
+Les pages sont celles du fichier PDF, pas nécessairement la pagination imprimée.
+
+## Étape 2 : entraînement et comparaison
+
+```sh
+uv run python preparer_dataset.py
+uv run --extra training python entrainer_reranker.py --demo --steps 8 --output models/reranker-maintidoc-demo
+uv run --extra training python evaluer_reranker.py --adapted models/reranker-maintidoc-demo
+```
+
+Le dossier de sortie d’un entraînement doit être nouveau pour conserver les versions. Un manifeste enregistre le modèle initial, la graine, le nombre de questions et les étapes. Les poids restent locaux et ne sont pas versionnés par Git.
+
+Le petit jeu fourni contient **12 questions d’entraînement et 4 d’évaluation** sur le manuel e-HM, avec candidats et références de page. `verified=false` signale qu’une validation experte reste nécessaire. C’est un essai technique, pas le corpus final demandé de 800 à 1 500 exemples vérifiés.
+
+Pour le corpus final, conserver le même format JSONL : `id`, `query`, `verified`, `reviewer`, `candidates` contenant `id`, `document`, `page`, `text`, `relevance` (0/1). Ajouter des négatifs difficiles, faire vérifier les jugements par un annotateur et séparer les questions, idéalement les documents/équipements, entre train et évaluation. Sans `--demo`, l’entraînement refuse les corpus de moins de 800 questions ou non vérifiés.
+
+```sh
+uv run --extra training python entrainer_reranker.py \
+  --train datasets/train.jsonl --evaluation datasets/evaluation.jsonl \
+  --epochs 2 --output models/reranker-maintidoc-v1
+uv run --extra training python evaluer_reranker.py \
+  --dataset datasets/evaluation.jsonl --adapted models/reranker-maintidoc-v1
+```
+
+Choix du reranker via `.env` : `MAINTIDOC_RERANKER=none`, `initial` ou `adapted`. Pour `adapted`, fournir `MAINTIDOC_RERANKER_PATH`. Installer l’option `training` pour les modes initial/adapté. Redémarrer l’API après changement. Le mode par défaut reste `none` ; aucun gain n’est présumé. Voir [les mesures et limites](docs/evaluation.md).
+
+## Étape 3 : workflow et MCP
+
+Le serveur `serveur_mcp.py` expose :
+
+- `get_equipment_history(equipment_id)` ;
+- `get_open_tickets(equipment_id)` ;
+- `create_ticket(equipment_id, title, description, approval_token)`.
+
+Le client MCP lance un processus stdio local avec l’identité authentifiée par le backend. Le serveur revalide lui-même les permissions. Ne pas exposer ce serveur de démonstration en HTTP public sans couche d’authentification adaptée.
+
+L’agent peut consulter et préparer ; il ne possède aucun outil de création ou d’approbation. L’API émet un jeton opaque après une action explicite de l’utilisateur, lié au brouillon immuable, à sa révision, à son propriétaire et à une expiration d’une heure. Le serveur MCP vérifie l’ensemble dans une transaction SQLite. Aucun jeton d’approbation n’est envoyé au LLM ou aux clients.
+
+L’état LangGraph et les tickets persistent dans `resultats/workflow.sqlite3` et `resultats/maintenance-v2.sqlite3`. Ne pas supprimer ces fichiers pour redémarrer : une suppression perdrait brouillons, approbations et historique de la démonstration. Les anciens fichiers archivés ne sont pas repris automatiquement.
+
+## Étape 4 : Telegram
+
+Créer un bot avec BotFather et renseigner `MAINTIDOC_TELEGRAM_TOKEN` dans `.env`. Créer `.secrets/telegram-identities.json`, associant chaque ID Telegram autorisé à **sa propre clé API** :
+
+```json
+{"123456789": "CLE_API_PERSONNELLE"}
+```
+
+```sh
+uv run --env-file .env python bot_telegram.py
+```
+
+Le bot accepte uniquement les conversations privées : `/start`, `/documents`, `/use nom.pdf`, `/ask question`, `/history POMPE-01`, `/tickets POMPE-01`, `/create_ticket POMPE-01 | Titre | Constat`, `/draft identifiant`, `/approve identifiant`, `/cancel identifiant`. Envoyer une photo avec une question en légende pour l’analyse.
+
+L’approbation exige que le bot ait d’abord affiché le contenu exact du brouillon. Après un redémarrage, utiliser `/draft identifiant` avant `/approve`. Le backend vérifie toujours le propriétaire et ses permissions. Aucun bot réel n’est activé sans token et association de compte.
+
+### Déploiement Compose intégré
+
+Ollama tourne sur l’hôte et doit être accessible depuis Docker via `host.docker.internal:11434`. Précharger les modèles ci-dessus. PostgreSQL, l’API et Streamlit sont lancés ensemble :
+
+```sh
+mkdir -p resultats models
+export MAINTIDOC_UID=$(id -u)
+export MAINTIDOC_GID=$(id -g)
+docker compose --profile integrated up -d --build --wait
+uv run --env-file .env python scripts/initialiser_base.py
+```
+
+L’UID/GID permet au conteneur de lire les secrets et d’écrire dans les dossiers privés de l’utilisateur. L’image utilise les roues PyTorch CPU sous Linux. Les poids CLIP sont mis en cache dans `/tmp/huggingface` du conteneur ; un premier import nécessite donc Internet et une recréation du conteneur peut imposer un nouveau téléchargement.
+
+Pour ajouter Telegram : `docker compose --profile integrated --profile telegram up -d`. Les ports API, Web et PostgreSQL sont liés à `127.0.0.1`. Pour un déploiement distant, ajouter TLS et une authentification organisationnelle, gérer les secrets, sauvegardes et restrictions réseau ; la configuration fournie cible une démonstration locale.
+
+## Vérifications
+
+```sh
+uv run pytest -q
+uv run --env-file .env python scripts/verifier_integration.py
+```
+
+La suite inclut 150 combinaisons d’autorisations, les approbations absentes/expirées/annulées, le contenu et le propriétaire incorrects, l’idempotence, le MCP réel en sous-processus, les citations inventées, les limites de requêtes/fichiers, les identités Telegram et le parcours Streamlit. Les injections sont des tests déterministes de frontières d’outils, pas une preuve de robustesse du LLM sur tout prompt.
+
+Le second script utilise réellement Ollama, PGVector et MCP et crée un **ticket fictif de test** après simulation d’une action d’approbation. Il ne faut pas le lancer contre un service réel. Les observations sont enregistrées dans `docs/verification-integration.json`.
+
+Architecture, limites de confiance et graphe : [docs/architecture.md](docs/architecture.md). Résultats expérimentaux et travail restant : [docs/evaluation.md](docs/evaluation.md).

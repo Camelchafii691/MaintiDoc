@@ -4,16 +4,64 @@ services:
     environment:
       POSTGRES_DB: maintidoc
       POSTGRES_USER: maintidoc
-      POSTGRES_PASSWORD: maintidoc_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-maintidoc_local}
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - maintidoc_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U maintidoc -d maintidoc"]
       interval: 3s
       timeout: 3s
       retries: 15
-
+  api:
+    build: .
+    image: maintidoc:0.4.0
+    user: "${MAINTIDOC_UID:-1000}:${MAINTIDOC_GID:-1000}"
+    profiles: ["integrated"]
+    environment:
+      MAINTIDOC_IDENTITIES_FILE: /app/.secrets/identities.json
+      MAINTIDOC_DATA_DIR: /app/resultats
+      DATABASE_URL: postgresql://maintidoc:${POSTGRES_PASSWORD:-maintidoc_local}@postgres:5432/maintidoc
+      OLLAMA_HOST: http://host.docker.internal:11434
+      MAINTIDOC_CHAT_MODEL: ${MAINTIDOC_CHAT_MODEL:-qwen3:4b}
+      MAINTIDOC_VISION_MODEL: ${MAINTIDOC_VISION_MODEL:-moondream:1.8b}
+      MAINTIDOC_RERANKER: none
+      HF_HOME: /tmp/huggingface
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ./.secrets:/app/.secrets:ro
+      - ./resultats:/app/resultats
+      - ./models:/app/models:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  web:
+    image: maintidoc:0.4.0
+    profiles: ["integrated"]
+    command: ["streamlit", "run", "app.py", "--server.address=0.0.0.0"]
+    environment:
+      MAINTIDOC_API_URL: http://api:8000
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      api: {condition: service_healthy}
+  telegram:
+    image: maintidoc:0.4.0
+    user: "${MAINTIDOC_UID:-1000}:${MAINTIDOC_GID:-1000}"
+    profiles: ["telegram"]
+    command: ["python", "bot_telegram.py"]
+    environment:
+      MAINTIDOC_API_URL: http://api:8000
+      MAINTIDOC_TELEGRAM_TOKEN: ${MAINTIDOC_TELEGRAM_TOKEN:-}
+      MAINTIDOC_TELEGRAM_IDENTITIES_FILE: /app/.secrets/telegram-identities.json
+    volumes: ["./.secrets:/app/.secrets:ro"]
+    depends_on:
+      api: {condition: service_healthy}
 volumes:
   maintidoc_data:

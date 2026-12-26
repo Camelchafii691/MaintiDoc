@@ -1,106 +1,81 @@
-from io import BytesIO
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
 import streamlit as st
+from client_api import appeler
+from interface_tickets import afficher_tickets
+from connexion_locale import jeton_local
 
-from agent import repondre_agent
-from indexer_document import indexer_document
-from lecture_document import lire_document
-from recherche import DOCUMENT_DEMO
-
-st.set_page_config(page_title="MaintiDoc")
-st.title("MaintiDoc")
-
-with st.expander("Importer un PDF"):
-    pdf_charge = st.file_uploader("Choisir un document PDF", type=["pdf"])
-
-    if st.button("Indexer le PDF", disabled=pdf_charge is None, type="primary"):
-        try:
-            with st.spinner("Extraction et indexation dans PGVector…"):
-                with TemporaryDirectory() as dossier:
-                    chemin = Path(dossier) / "document.pdf"
-                    chemin.write_bytes(pdf_charge.getvalue())
-                    document, pages, extraits, images = indexer_document(
-                        chemin, pdf_charge.name
-                    )
-
-            st.session_state["document_actif"] = document
-            st.session_state["nom_pdf_actif"] = pdf_charge.name
-            st.session_state.pop("resultat", None)
-            st.success(
-                f"PDF indexé · {pages} pages · {extraits} extraits · {images} images"
-            )
-        except Exception as erreur:
-            st.error(f"Impossible d’indexer ce PDF. {erreur}")
-
-    if st.button("Analyser le PDF", disabled=pdf_charge is None):
-        st.session_state.pop("apercu_pdf", None)
-
-        try:
-            with st.spinner("Lecture du PDF…"):
-                with TemporaryDirectory() as dossier:
-                    chemin = Path(dossier) / "document.pdf"
-                    chemin.write_bytes(pdf_charge.getvalue())
-                    pages, passages, images = lire_document(chemin)
-
-            st.session_state["apercu_pdf"] = {
-                "fichier": pdf_charge.name,
-                "pages": pages,
-                "tableaux": sum(p["type"] == "tableau" for p in passages),
-                "images": len(images),
-                "legendes": list(dict.fromkeys(
-                    image["legende"] for image in images if image["legende"]
-                )),
-            }
-        except Exception as erreur:
-            st.error(f"Impossible de lire ce PDF. {erreur}")
-
-    apercu = st.session_state.get("apercu_pdf")
-    if apercu and pdf_charge is not None and apercu["fichier"] == pdf_charge.name:
-        st.success(f"PDF analysé · {apercu['fichier']}")
-        st.write(
-            f"{apercu['pages']} pages · {apercu['tableaux']} tableaux détectés "
-            f"· {apercu['images']} images"
-        )
-        for legende in apercu["legendes"]:
-            st.write(legende)
-
-document_actif = st.session_state.get("document_actif", DOCUMENT_DEMO)
-nom_pdf_actif = st.session_state.get("nom_pdf_actif", "Attention Is All You Need")
-st.caption(f"Document actif · {nom_pdf_actif}")
-
-with st.form("recherche"):
-    question = st.text_area(
-        "Ta question",
-        placeholder="Quel schéma montre le softmax ?",
-    )
-    photo = st.file_uploader(
-        "Photo à comparer (facultatif)",
-        type=["png", "jpg", "jpeg"],
-    )
-    envoyer = st.form_submit_button("Rechercher", type="primary")
-
-if envoyer:
-    st.session_state.pop("resultat", None)
-
-    if not question.strip():
-        st.warning("Écris une question pour lancer la recherche.")
+st.set_page_config(page_title='MaintiDoc', page_icon='🔧')
+st.title('MaintiDoc')
+st.caption('Assistant documentaire · Références à vérifier dans le manuel · Aucun pilotage d’équipement')
+try:
+    jeton = jeton_local(st.get_option('server.address'))
+except (ValueError, OSError, KeyError):
+    st.error('La connexion locale est mal configurée. Relance avec lancer_web.py et ton fichier .env.')
+    st.stop()
+if jeton:
+    st.sidebar.caption('Connexion locale automatique')
+else:
+    jeton = st.sidebar.text_input('Clé d’accès MaintiDoc', type='password')
+if not jeton:
+    st.info('Saisis ta clé d’accès pour consulter tes documents et équipements autorisés.')
+    st.stop()
+if st.session_state.get('identifiant_session') != jeton:
+    for cle in ('resultat', 'brouillon_ticket', 'document_actif', 'documents'):
+        st.session_state.pop(cle, None)
+    st.session_state['identifiant_session'] = jeton
+try:
+    utilisateur = appeler('GET', '/me', jeton)
+    st.sidebar.caption(f"Connecté : {utilisateur['id']}")
+    if 'documents' not in st.session_state or st.sidebar.button('Actualiser les documents'):
+        st.session_state['documents'] = appeler('GET', '/documents', jeton)['documents']
+    with st.expander('Importer un PDF'):
+        pdf = st.file_uploader('Choisir un document PDF', type=['pdf'])
+        gauche, droite = st.columns(2)
+        if gauche.button('Analyser le PDF', disabled=pdf is None):
+            with st.spinner('Lecture du PDF…'):
+                st.json(appeler('POST', '/documents/analyze', jeton,
+                    files={'pdf': (pdf.name, pdf.getvalue(), 'application/pdf')}))
+        if droite.button('Indexer le PDF', disabled=pdf is None):
+            with st.spinner('Extraction et indexation…'):
+                bilan = appeler('POST', '/documents', jeton,
+                    files={'pdf': (pdf.name, pdf.getvalue(), 'application/pdf')})
+                st.session_state['documents'] = appeler('GET', '/documents', jeton)['documents']
+                st.session_state['document_actif'] = bilan['document']
+                st.success(f"PDF indexé · {bilan['pages']} pages · {bilan['extraits']} extraits · {bilan['images']} images")
+    documents = st.session_state['documents']
+    if documents:
+        actif = st.session_state.get('document_actif')
+        document = st.selectbox('Document à consulter', documents,
+            index=documents.index(actif) if actif in documents else 0)
+        with st.form('recherche'):
+            question = st.text_area('Ta question', max_chars=4000,
+                placeholder='Consulte le manuel et l’historique de POMPE-01. Prépare un brouillon si nécessaire.')
+            photo = st.file_uploader('Photo à comparer (facultatif)', type=['png', 'jpg', 'jpeg'])
+            envoyer = st.form_submit_button('Rechercher', type='primary')
+        if envoyer:
+            st.session_state.pop('resultat', None)
+            if not question.strip():
+                st.warning('Écris une question.')
+            else:
+                with st.spinner('Consultation du document…'):
+                    fichiers = {'photo': (photo.name, photo.getvalue(), photo.type)} if photo else None
+                    r = appeler('POST', '/ask', jeton, data={'question': question, 'document': document}, files=fichiers)
+                    st.session_state['resultat'] = r
+                    if r.get('brouillon'):
+                        st.session_state['brouillon_ticket'] = r['brouillon']
     else:
-        try:
-            with st.spinner("MaintiDoc consulte le document…"):
-                fichier = BytesIO(photo.getvalue()) if photo is not None else None
-                st.session_state["resultat"] = repondre_agent(
-                    question.strip(),
-                    photo=fichier,
-                    document=document_actif,
-                )
-        except Exception as erreur:
-            st.error(f"La recherche a échoué. {erreur}")
-
-if "resultat" in st.session_state:
-    reponse, outils = st.session_state["resultat"]
-    st.subheader("Réponse")
-    st.markdown(reponse)
-    if outils:
-        st.caption("Outils utilisés · " + ", ".join(outils))
+        st.info('Aucun document indexé autorisé. Importe un PDF déclaré par ton administrateur.')
+    if 'resultat' in st.session_state:
+        r = st.session_state['resultat']
+        st.subheader('Réponse')
+        st.markdown(r['reponse'])
+        for c in r['citations']:
+            with st.expander(f"{c['document']} · page {c['page']} · {c['type']}"):
+                st.text(c['extrait'])
+        for incertitude in r['incertitudes']:
+            st.warning(incertitude)
+        if r.get('clarification'):
+            st.info(r['clarification'])
+        st.caption('Outils utilisés · '+', '.join(r['outils']))
+    afficher_tickets(jeton, utilisateur['equipment_ids'])
+except Exception as erreur:
+    st.error(str(erreur) if isinstance(erreur, ValueError) else 'Le backend est indisponible. Vérifie son démarrage.')
