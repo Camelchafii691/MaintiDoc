@@ -87,7 +87,9 @@ def test_generation_pieces_recoit_instruction_et_aucune_pression(identites, monk
     monkeypatch.setattr(a, 'create_agent', lambda **kw: Agent())
     monkeypatch.setattr(a, 'rechercher', lambda *args, **kw: [PRESSION, PIECES])
     monkeypatch.setattr(a, 'analyser_photo', lambda photo: 'section Pressure and temperature limits')
-    question = 'Quelles pièces de rechange utiliser ?' if avec_photo else QUESTION
+    # Une photo exige désormais que l'utilisateur identifie le modèle associé
+    # au PDF ; la sélection de section reste le sujet de ce test.
+    question = 'Modèle manuel : quelles pièces de rechange utiliser ?' if avec_photo else QUESTION
     r = a.repondre(question, 'manuel.pdf', 'test-alice', photo=b'image' if avec_photo else None)
     assert contextes
     if sortie_incorrecte:

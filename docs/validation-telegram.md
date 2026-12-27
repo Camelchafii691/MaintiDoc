@@ -1,0 +1,87 @@
+# Validation Telegram — état des essais
+
+## Parcours réellement observés
+
+Les essais manuels transmis par l'utilisateur dans Telegram confirment :
+
+- `/start`, `/documents` et `/use` fonctionnent avec le compte autorisé.
+- La question sur la section « Spare parts » renvoie les pièces originales,
+  le manuel Goulds e-HM et la page PDF 3.
+- `/history POMPE-01` et `/tickets POMPE-01` renvoient des données signalées
+  comme simulées.
+- Un brouillon reste `en_attente_validation`, sans approbateur ni ticket.
+  Après `/approve`, il devient `cree` et le ticket de démonstration n° 4
+  apparaît dans la liste.
+- Un second brouillon devient `annule` après `/cancel`, avec `ticket_id: null`.
+  La liste conserve quatre tickets : aucune création à l'annulation.
+
+Les jetons, clés API et associations personnelles restent hors du dépôt.
+
+## Régression observée sur une photo
+
+Une photo d'imprimante accompagnée d'une demande d'identification a produit
+des citations du manuel de pompe Goulds et une affirmation de bon état non
+justifiée. Le transport de la photo fonctionnait, mais ce résultat ne validait
+pas la réponse multimodale.
+
+### Correction
+
+`agent_maintenance.py` contrôle désormais l'identification explicitement
+fournie dans la question originale avant de traiter une photo. Le choix du PDF
+ne constitue pas une identification. Sans modèle correspondant au document,
+la réponse demande le fabricant, le modèle ou une photo de la plaque
+signalétique, sans citation, diagnostic ni action de ticket. L'observation VLM
+et la similarité CLIP ne peuvent pas contourner ce contrôle.
+
+Cette règle est volontairement prudente : elle s'applique aussi à une photo
+qui ressemble au bon équipement, tant que l'utilisateur n'a pas confirmé son
+modèle dans la question. Elle ne prétend pas reconnaître automatiquement les
+marques ou vérifier l'identité physique d'une machine.
+
+Si l'utilisateur indique un modèle correspondant au PDF, l'analyse VLM et la
+recherche avec CLIP restent disponibles. Si cette recherche ne produit aucune
+source, la génération documentaire est remplacée par une clarification. Les
+consignes de génération interdisent aussi de déduire le bon fonctionnement
+d'une machine à partir d'une photo.
+
+Les contrôles d'accès sont vérifiés avant ces réponses de clarification.
+Les nouveaux tests couvrent le cas de la capture, un modèle différent du PDF,
+un modèle inconnu, une photo de dépannage, l'absence de passages et le retour
+API avec une vraie image PNG de test. Le test existant des pièces de rechange
+avec photo précise maintenant le modèle pour vérifier le parcours autorisé.
+
+Vérification exécutée après correction :
+
+```bash
+.venv/bin/python -m pytest -q tests resultats/tests/test_evaluation_local.py
+```
+
+Résultat : **320 tests réussis**, avec 9 avertissements de dépendances.
+
+Après démarrage de l'API corrigée, un appel authentifié réel à `/ask` avec
+une image PNG de test et la question d'identification retourne HTTP 200,
+une clarification, aucune citation et aucun brouillon. Cet appel vérifie
+le traitement API indépendamment de l'affichage Telegram.
+
+### Nouvel essai réel réussi
+
+La capture transmise par l'utilisateur le 27 décembre 2026, avec une réponse
+horodatée à 16:48, confirme le nouvel affichage dans Telegram. La même photo
+d'imprimante envoyée avec sa question en légende reçoit une demande du
+fabricant, du modèle ou de la plaque signalétique. La réponse ne cite aucune
+page du manuel Goulds et n'affirme aucun état de fonctionnement. Le cas de
+régression observé est donc validé dans la conversation réelle.
+
+## Essais restant à effectuer
+
+- Vérifier le rendu pour une photo de l'équipement correspondant au manuel,
+  en précisant son modèle dans la légende.
+- Le refus d'un compte non autorisé est couvert par les tests ; un essai réel
+  avec un second compte Telegram n'a pas été fourni.
+- L'affichage Telegram propose encore `/approve` et `/cancel` sur des
+  brouillons terminés. Cette limite d'interface n'est pas corrigée par le
+  présent changement ; les contrôles du backend restent applicables.
+
+Le parcours photo sans identification est validé sur ce cas réel ; la
+validation Telegram globale reste partielle pour les points ci-dessus.
+Aucun entraînement ou déploiement distant n'est associé à cette correction.

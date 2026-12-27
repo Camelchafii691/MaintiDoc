@@ -31,6 +31,9 @@ Une autre ligne du même tableau n'est pas une justification applicable à ce sy
 Les ressemblances visuelles et descriptions automatiques sont incertaines : elles ne
 prouvent pas l'identité d'un équipement ni la signification d'un voyant. Si le modèle
 ou la légende sont ambigus, demande une précision. Ne garantis aucun diagnostic.
+Une photo ne prouve jamais le bon état ni le fonctionnement d'une machine.
+Ne cite pas le manuel sélectionné pour justifier une observation visuelle :
+une citation doit soutenir une affirmation documentaire réellement applicable.
 Tu ne pilotes aucun équipement et ne remplaces pas un technicien habilité.
 L'historique et les tickets proviennent d'un service de démonstration : précise-le.
 Pour un historique ou un ticket, exige un identifiant exact fourni par l'utilisateur,
@@ -45,6 +48,19 @@ def demander_identification():
         reponse="Je ne peux pas déterminer la signification de ce voyant sans identifier la machine et une source applicable.",
         clarification="Précise le fabricant, le modèle et le contexte du voyant (fixe ou clignotant, moment d'apparition, message affiché).",
         incertitudes=["Le manuel sélectionné ne prouve pas l'identité de la machine ni la signification de son voyant."],
+    )
+
+
+def demander_identification_photo():
+    """La sélection d'un PDF et une ressemblance visuelle ne prouvent pas son applicabilité."""
+    return ReponseDocumentaire(
+        reponse=("Je ne peux pas confirmer le fabricant, le modèle ou l’état de fonctionnement "
+                 "de cet équipement à partir de la photo seule. La correspondance entre "
+                 "cet équipement et le manuel sélectionné n’est pas établie."),
+        clarification=("Précise le fabricant et le modèle, ou fournis une photo lisible de la plaque "
+                       "signalétique. Sélectionne ensuite le manuel correspondant et indique le modèle "
+                       "dans ta question avec la photo."),
+        incertitudes=["Une ressemblance visuelle ou le choix d’un PDF ne suffit pas à identifier une machine."],
     )
 
 
@@ -121,6 +137,11 @@ def repondre(question, document, jeton, *, photo=None):
         nom, page, nature, texte, _ = applicables[0]
         return ReponseDocumentaire(reponse="Le passage du manuel applicable indique (texte original) :\n\n" + texte,
             citations=[Citation(document=nom, page=page, type=nature, extrait=texte)], outils=["recherche_documentaire"])
+    # Contrôle avant toute observation VLM, recherche CLIP ou génération : ces
+    # traitements ne peuvent pas transformer le PDF sélectionné en preuve
+    # d'identité. Seule la question originale de l'utilisateur est examinée.
+    if photo is not None and not machine_identifiee(question_documentaire, document):
+        return demander_identification_photo()
     if est_demande_depannage(question):
         return repondre_depannage(question, document)
     sources, outils = [], []
@@ -191,6 +212,8 @@ def repondre(question, document, jeton, *, photo=None):
 
     # Une recherche est garantie avant toute génération documentaire.
     recherche_documentaire.invoke({"requete": question[:2000]})
+    if photo is not None and not sources:
+        return demander_identification_photo().model_copy(update={"outils": outils})
 
     modele = ChatOllama(model=modele_chat(), temperature=0, reasoning=False,
                        num_ctx=8192, num_predict=400, client_kwargs={"timeout": 180})
@@ -218,6 +241,8 @@ def repondre(question, document, jeton, *, photo=None):
                 "Les pages à citer sont les pages PDF des sources, jamais la pagination imprimée dans les extraits. "
                 "Le champ sources est obligatoire : recopie les source_id pertinents, par exemple [1, 3]. "
                 "Si aucune source ne répond à la question, formule une clarification. "
+                "Une observation visuelle ne prouve jamais le bon état ou le fonctionnement de la machine. "
+                "Ne cite que les passages applicables qui soutiennent effectivement la réponse. "
                 "N'affirme jamais qu'un brouillon est un ticket créé. Réponds dans le schéma JSON demandé.")},
             {"role": "user", "content": json.dumps({"question": question[:4000],
                 "observations_mcp": observations, "brouillon": brouillon,
