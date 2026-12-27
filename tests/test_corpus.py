@@ -49,11 +49,11 @@ def test_pdf_scane_ne_compte_pas_comme_texte(tmp_path):
     assert r['sha256'] == hashlib.sha256(cible.read_bytes()).hexdigest()
 
 
-def test_sources_cinq_manuels_distincts_par_famille():
+def test_sources_quinze_manuels_distincts_par_famille():
     sources = json.loads((Path(__file__).resolve().parents[1]/'corpus/sources.json').read_text())
     docs = sources['documents']
-    assert len(docs) == len({d['id'] for d in docs}) == len({d['download_url'] for d in docs}) == 10
-    assert {f: sum(d['family'] == f for d in docs) for f in ('pompes', 'compresseurs')} == {'pompes': 5, 'compresseurs': 5}
+    assert len(docs) == len({d['id'] for d in docs}) == len({d['download_url'] for d in docs}) == len({d['local_path'] for d in docs}) == 30
+    assert {f: sum(d['family'] == f for d in docs) for f in ('pompes', 'compresseurs')} == {'pompes': 15, 'compresseurs': 15}
     assert sources['rights']['redistribution_approved'] is False
     for d in docs:
         assert d['source_page'].startswith('https://') and d['version'] and d['models']

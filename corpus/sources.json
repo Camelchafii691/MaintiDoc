@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scope": "Premier lot : cinq manuels de pompes et cinq manuels de compresseurs, pour examen local.",
+  "scope": "Lot de 30 manuels : quinze documents de pompes et quinze documents de compresseurs, pour examen local.",
   "documents": [
     {
       "id": "goulds-3657-3757-im009r03",
@@ -96,6 +96,196 @@
       "local_path": "documents/pompes/goulds-vic-iomgwvicr01.pdf"
     },
     {
+      "id": "goulds-hsc-im008r04",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "HSC"
+      ],
+      "title": "Model HSC — Installation, Operation and Maintenance Manual",
+      "version": "IM008R04 — 2015-10",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im008r04.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im008r04.pdf",
+      "local_path": "documents/pompes/goulds-hsc-im008r04.pdf"
+    },
+    {
+      "id": "goulds-npo-im012r06",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "NPO"
+      ],
+      "title": "Model NPO — Installation, Operation and Maintenance Instructions",
+      "version": "IM012R06 — 2015-07",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im012r06.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im012r06.pdf",
+      "local_path": "documents/pompes/goulds-npo-im012r06.pdf"
+    },
+    {
+      "id": "goulds-npe-im013r13",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "NPE"
+      ],
+      "title": "Model NPE — Instruction Manual",
+      "version": "IM013 Rev 13 — 2025-10",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im013r13.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im013r13.pdf",
+      "local_path": "documents/pompes/goulds-npe-im013r13.pdf",
+      "product_note": "La couverture indique que la configuration NPE-F sur châssis a été arrêtée en août 2025 ; vérifier le modèle et la version avant usage."
+    },
+    {
+      "id": "goulds-mcc-im060r06",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "MCC"
+      ],
+      "title": "Model MCC — Instruction Manual",
+      "version": "IM060 Rev 6 — 2025-07",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/model-mcc-iom-en-es-fr-im060-rev-6.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/model-mcc-iom-en-es-fr-im060-rev-6.pdf",
+      "local_path": "documents/pompes/goulds-mcc-im060r06.pdf"
+    },
+    {
+      "id": "goulds-e-sv-im228r11",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "e-SV"
+      ],
+      "title": "Model e-SV — Installation, Operation and Maintenance Instructions",
+      "version": "IM228 Rev 11 — 2026-05",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/en-us/search-page/?FacetsString=2383",
+      "download_url": "https://amp.xylem.com/asset/7cdc31da-4db0-4558-8e2c-746c7a9e498d/e-SV-Stainless-Steel-Vertical-Multistage-Pumps-IOM-EN-fr-CA-es-LA-IM228-Rev-11.pdf",
+      "local_path": "documents/pompes/goulds-e-sv-im228r11.pdf"
+    },
+    {
+      "id": "goulds-bf03s-im129r02",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "BF03S"
+      ],
+      "title": "BF03S — Installation and Operation Manual",
+      "version": "IM129R02 — 2015-09",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im129r02.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im129r02.pdf",
+      "local_path": "documents/pompes/goulds-bf03s-im129r02.pdf"
+    },
+    {
+      "id": "goulds-sump-effluent-sewage-im127r07",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "Single Phase Sump, Effluent and Sewage"
+      ],
+      "title": "Single Phase Sump, Effluent and Sewage — Installation, Operation and Maintenance Instructions",
+      "version": "IM127R07 — 2019-03",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im127r07.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im127r07.pdf",
+      "local_path": "documents/pompes/goulds-sump-effluent-sewage-im127r07.pdf",
+      "product_note": "Le manuel couvre une gamme de pompes ; aucun inventaire exhaustif de références commerciales n’est indiqué en couverture."
+    },
+    {
+      "id": "goulds-1310-90002801-v3",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "1310"
+      ],
+      "title": "1310 — Installation, Operation, and Maintenance Manual",
+      "version": "90002801_3.0 — 2019-12",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/90002801_3.0_en-us_2019-12_iom.1310.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/90002801_3.0_en-us_2019-12_iom.1310.pdf",
+      "local_path": "documents/pompes/goulds-1310-90002801-v3.pdf"
+    },
+    {
+      "id": "goulds-jet-im102r13",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "J5",
+        "J7",
+        "J10",
+        "J15",
+        "J5S",
+        "J7S",
+        "J10S",
+        "J15S",
+        "HSJ",
+        "SJ"
+      ],
+      "title": "Jet Pumps — Instruction Manual",
+      "version": "IM102R13 — 2025-06",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im102-web.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im102-web.pdf",
+      "local_path": "documents/pompes/goulds-jet-im102r13.pdf"
+    },
+    {
+      "id": "goulds-submersibles-im103r03",
+      "family": "pompes",
+      "manufacturer": "Xylem / Goulds Water Technology",
+      "models": [
+        "5 inch and larger submersible pumps"
+      ],
+      "title": "5 inch and Larger Submersible Pump — Installation and Operation Instructions",
+      "version": "IM103 Rev 3 — 2012-07",
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "source_page": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im103r03.pdf",
+      "download_url": "https://www.xylem.com/siteassets/brand/goulds-water-technology/resources/manual/im103r03.pdf",
+      "local_path": "documents/pompes/goulds-submersibles-im103r03.pdf",
+      "product_note": "Le manuel couvre une gamme de pompes ; aucun inventaire exhaustif de références commerciales n’est indiqué en couverture."
+    },
+    {
       "id": "cat-2010a-2024-08",
       "family": "compresseurs",
       "manufacturer": "California Air Tools",
@@ -174,6 +364,166 @@
       "source_page": "https://ultraquietaircompressor.com/owners-manuals",
       "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/ee3620fa-aec9-4dd8-9103-e19f0a98bd13/California%20Air%20Tools%20%2010020C%20%20Owner_s%20Manual%206.pdf?ver=1784918901947",
       "local_path": "documents/compresseurs/california-air-tools-10020c-2016-06.pdf"
+    },
+    {
+      "id": "cat-1p1060s-2016-09",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "1P1060S"
+      ],
+      "title": "1P1060S — Owner’s Manual",
+      "version": "2016-09 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/e6b88254-e557-4ede-9f75-c0c7fc4dd199/California%20Air%20Tools%20%201P1060S%20Owner_s%20Manual%209.pdf?ver=1791929305653",
+      "local_path": "documents/compresseurs/california-air-tools-1p1060s-2016-09.pdf"
+    },
+    {
+      "id": "cat-2010sp-2022-08",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "2010SP"
+      ],
+      "title": "2010SP — Owner’s Manual",
+      "version": "2022-08 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/48df84a9-425f-4dda-a4f9-d19ae1982f11/California%20Air%20Tools%202010SP%20%20Owners%20Manual%208-8.pdf?ver=1791929305653",
+      "local_path": "documents/compresseurs/california-air-tools-2010sp-2022-08.pdf"
+    },
+    {
+      "id": "cat-4610s-2024-08",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "4610S"
+      ],
+      "title": "4610S — Owner’s Manual",
+      "version": "2024-08 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/3839d445-8edc-4f26-b556-1ca2651d9532/California%20Air%20Tools%204610S%20Owners%20Manual%208-24.pdf?ver=1791929305653",
+      "local_path": "documents/compresseurs/california-air-tools-4610s-2024-08.pdf"
+    },
+    {
+      "id": "cat-4710sq-2023-11",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "4710SQ"
+      ],
+      "title": "4710SQ — Owner’s Manual",
+      "version": "2023-11 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/d558024b-2cf4-46e8-b12a-8e87c34797d6/California%20Air%20Tools%204710SQ%20Owners%20Manual%2011-2.pdf?ver=1791929305757",
+      "local_path": "documents/compresseurs/california-air-tools-4710sq-2023-11.pdf"
+    },
+    {
+      "id": "cat-5020w-2024-07",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "5020W"
+      ],
+      "title": "5020W — Owner’s Manual",
+      "version": "2024-07 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/ab7db348-9256-4353-9950-cbf1b7b56372/California%20Air%20Tools%205020W%20Owners%20Manual_07-24.pdf?ver=1791929305757",
+      "local_path": "documents/compresseurs/california-air-tools-5020w-2024-07.pdf"
+    },
+    {
+      "id": "cat-8010a-2019-03",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "8010A"
+      ],
+      "title": "8010A — Owner’s Manual",
+      "version": "2019-03 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/d83d56c8-a5e8-4600-826b-4319c0a01cf2/California%20Air%20Tools%20%208010A%20Owner_s%20Manual%203-1.pdf?ver=1791929305757",
+      "local_path": "documents/compresseurs/california-air-tools-8010a-2019-03.pdf"
+    },
+    {
+      "id": "cat-10020ac-2019-03",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "10020AC"
+      ],
+      "title": "10020AC — Owner’s Manual",
+      "version": "2019-03 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/f36a8b51-c717-4159-83f6-678d29865c65/California%20Air%20Tools%20%2010020AC%20%20Owners%20Manual%203.pdf?ver=1791929305757",
+      "local_path": "documents/compresseurs/california-air-tools-10020ac-2019-03.pdf"
+    },
+    {
+      "id": "cat-15020c-2022-03",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "15020C"
+      ],
+      "title": "15020C — Owner’s Manual",
+      "version": "2022-03 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/6585e433-f340-426f-8a77-e2634c93733b/California%20Air%20Tools%20%2015020C%20%20Owners%20Manual%203-.pdf?ver=1791929305924",
+      "local_path": "documents/compresseurs/california-air-tools-15020c-2022-03.pdf"
+    },
+    {
+      "id": "cat-20020-2020-01",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "20020"
+      ],
+      "title": "20020 — Owner’s Manual",
+      "version": "2020-01 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/c137565c-25f2-4b01-9bcb-3d72e4b55d2e/California%20Air%20Tools%20%2020020%20%20Owners%20Manual%201-2.pdf?ver=1791929305924",
+      "local_path": "documents/compresseurs/california-air-tools-20020-2020-01.pdf"
+    },
+    {
+      "id": "cat-20040c-2022-12",
+      "family": "compresseurs",
+      "manufacturer": "California Air Tools",
+      "models": [
+        "20040C"
+      ],
+      "title": "20040C — Owner’s Manual",
+      "version": "2022-12 — libellé de la bibliothèque fabricant",
+      "languages": [
+        "en"
+      ],
+      "source_page": "https://ultraquietaircompressor.com/owners-manuals",
+      "download_url": "https://img1.wsimg.com/blobby/go/9c4cc20a-4b27-41ee-a9d7-44da740d6b32/downloads/978348f0-8ef5-4278-9760-5127a29b507e/California%20Air%20Tools%2020040C%20Air%20Compressor%20Man.pdf?ver=1791929305924",
+      "local_path": "documents/compresseurs/california-air-tools-20040c-2022-12.pdf"
     }
   ],
   "rights": {

@@ -1,6 +1,18 @@
-# Contrôle du premier lot
+# Contrôle du corpus
 
-## Résultats observés
+## Extension à 30 manuels
+
+Le manifeste et le catalogue couvrent désormais 15 manuels de pompes et 15 manuels de compresseurs. Les 20 ajouts proviennent des bibliothèques officielles Xylem / Goulds Water Technology et California Air Tools.
+
+- 30 empreintes SHA256 distinctes, 742 pages et 99 883 623 octets de PDF locaux.
+- Texte exploitable, images ou tracés et tableaux détectés dans chaque manuel ; aucun besoin d’OCR signalé par le contrôle automatique.
+- Modèles ou gammes, révisions, URL officielles et chemins locaux consignés dans [sources.json](sources.json) ; résultats détaillés dans [catalogue.json](catalogue.json).
+- Le lien historique e-SV IM228R10 étant indisponible, la révision 11 de mai 2026 a été récupérée depuis la bibliothèque officielle Xylem.
+- Le test du manifeste exige 30 identifiants, URL de téléchargement et chemins locaux distincts, avec 15 documents par famille.
+
+Ces résultats sont des contrôles automatiques. L’examen visuel décrit ci-dessous concerne uniquement les dix documents du premier lot. Les droits et les limites de validation décrits plus bas restent applicables.
+
+## Résultats observés du premier lot
 
 - Dix PDF distincts : cinq manuels de pompes et cinq manuels de compresseurs.
 - 254 pages au total, environ 28,5 Mo de fichiers locaux.
