@@ -32,8 +32,20 @@ async def afficher(message, context, resultat):
     else:
         await texte(message, json.dumps(resultat, ensure_ascii=False, indent=2))
     if b:
-        await texte(message, f"Brouillon {b['id']}\nÉquipement : {b['equipment_id']}\nTitre : {b['title']}\n{b['description']}\nStatut : {b['status']}\nPour approuver ce contenu exact : /approve {b['id']}\nPour annuler : /cancel {b['id']}")
-        context.user_data['brouillon'] = b
+        contenu = (f"Brouillon {b['id']}\nÉquipement : {b['equipment_id']}\n"
+                   f"Titre : {b['title']}\n{b['description']}\nStatut : {b['status']}")
+        en_attente = b['status'] == 'en_attente_validation'
+        if en_attente:
+            contenu += (f"\nPour approuver ce contenu exact : /approve {b['id']}"
+                        f"\nPour annuler : /cancel {b['id']}")
+        elif b.get('ticket_id') is not None:
+            contenu += f"\nTicket associé : {b['ticket_id']}"
+        await texte(message, contenu)
+        if en_attente:
+            context.user_data['brouillon'] = b
+        elif context.user_data.get('brouillon', {}).get('id') == b['id']:
+            # Une ancienne révision affichée ne doit plus proposer d'approbation.
+            context.user_data.pop('brouillon', None)
 
 
 async def commande(update, context):
@@ -80,6 +92,8 @@ async def commande(update, context):
                 b = context.user_data.get('brouillon')
                 if not b or b['id'] != args:
                     raise ValueError('Relis d’abord le contenu exact avec /draft identifiant.')
+                if b.get('status') != 'en_attente_validation':
+                    raise ValueError('Ce brouillon n’est plus en attente de validation.')
                 r = await api('POST', f'/drafts/{args}/approve', json={'revision': b['revision'], 'confirmed': True})
         else:
             return

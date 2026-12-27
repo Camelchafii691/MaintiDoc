@@ -85,14 +85,43 @@ et modèle fourni par l'utilisateur est validé pour cette question. Cet essai
 ne démontre pas une reconnaissance autonome du modèle à partir des pixels,
 puisque l'identification était explicitement fournie dans la légende.
 
+## Brouillons terminés et contrôles d'accès
+
+`bot_telegram.py` propose désormais `/approve` et `/cancel` uniquement lorsque
+le statut est `en_attente_validation`. Un brouillon créé ou associé à un ticket
+existant affiche le numéro du ticket, sans proposer de nouvelle décision.
+Un brouillon annulé ne propose plus d'action. Les états non reconnus ou déjà
+approuvés ne sont pas traités comme des brouillons en attente.
+
+Le brouillon terminé est retiré de la mémoire d'approbation de la conversation.
+La consultation d'un autre brouillon terminé ne supprime pas un brouillon
+distinct toujours en attente. Une vérification supplémentaire bloque également
+une approbation si un ancien état terminé subsiste dans cette mémoire ; les
+autorisations et validations du backend continuent de s'appliquer.
+
+Les tests des gestionnaires Telegram vérifient le refus d'un compte absent
+de la liste autorisée pour `/start`, `/documents`, `/ask`, `/history`,
+`/create_ticket` et `/approve`, avant tout appel API. Pour les photos, le refus
+précède aussi le téléchargement. Les conversations de groupe restent refusées.
+Ce sont des essais automatisés avec des messages simulés, pas des échanges
+réels depuis un second compte Telegram.
+
+La suite `tests` et les tests locaux d'évaluation du reranker ont été relancés
+après cette correction : **338 tests réussis**, avec 9 avertissements de
+dépendances. Le bot a été redémarré pour permettre le contrôle visuel réel.
+
+Les réponses Telegram ensuite transmises par l'utilisateur confirment le rendu
+réel : le brouillon créé affiche `Statut : cree` et `Ticket associé : 4`,
+tandis que le brouillon annulé affiche `Statut : annule` et conserve
+`ticket_id: null`. Aucun des deux messages ne propose `/approve` ou `/cancel`.
+La correction de l'affichage des brouillons terminés est donc validée dans
+Telegram en plus des contrôles automatisés.
+
 ## Essais restant à effectuer
 
 - Le refus d'un compte non autorisé est couvert par les tests ; un essai réel
   avec un second compte Telegram n'a pas été fourni.
-- L'affichage Telegram propose encore `/approve` et `/cancel` sur des
-  brouillons terminés. Cette limite d'interface n'est pas corrigée par le
-  présent changement ; les contrôles du backend restent applicables.
 
 Les deux parcours photo sont validés sur ces cas réels ; la
-validation Telegram globale reste partielle pour les points ci-dessus.
+validation Telegram globale reste partielle pour l'essai réel d'accès ci-dessus.
 Aucun entraînement ou déploiement distant n'est associé à cette correction.
