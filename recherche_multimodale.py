@@ -1,7 +1,10 @@
 """Fusion réciproque des rangs : texte, descriptions et similarité CLIP."""
+import re
 from recherche import chercher_passages
 from recherche_images import chercher_images
 from reranker import reclasser_passages
+from depannage import categorie_symptome, est_demande_depannage, lignes_correspondantes
+from pertinence import est_sommaire, intitules_section, selectionner_section
 
 
 def fusionner(listes, limite=10):
@@ -15,7 +18,27 @@ def fusionner(listes, limite=10):
 
 
 def rechercher(question, document, *, photo=None, limite=8):
-    textes = chercher_passages(question, limite=10, document=document)
+    if est_demande_depannage(question):
+        if categorie_symptome(question) is None:
+            return []
+        textes = chercher_passages(question, limite=40, document=document)
+        # Ni prose de page ni autres symptômes ne sont transmis à la génération.
+        return lignes_correspondantes(question, textes, document)[:limite]
+    textes = chercher_passages(question, limite=20, document=document)
+    intitules = intitules_section(question)
+    if intitules:
+        # Une requête ciblée retrouve la section même si la question complète
+        # a privilégié des tableaux ou des paragraphes voisins.
+        for titre in intitules[:1]:
+            textes.extend(chercher_passages(titre, limite=20, document=document))
+        textes = selectionner_section(question, textes)
+    if not re.search(r"sommaire|table of contents|plan du document", question, re.IGNORECASE):
+        # Un renvoi de sommaire n'est pas la section technique qu'il annonce.
+        textes = [p for p in textes if not est_sommaire(p[3])]
+    if intitules:
+        # Les descriptions automatiques ne justifient pas une section technique.
+        uniques = list({tuple(p[:4]): p for p in textes}.values())
+        return reclasser_passages(question, uniques, limite=limite)
     descriptions = [(d, p, "image", texte, distance) for d, p, _, texte, distance
                     in chercher_images(texte=question, limite=5, document=document)]
     listes = [textes, descriptions]

@@ -27,3 +27,19 @@ def test_fusion_conserve_instruction_apres_sommaire_et_figures(monkeypatch):
     monkeypatch.setattr(r, 'chercher_passages', lambda *a, **kw: textes)
     monkeypatch.setattr(r, 'chercher_images', lambda *a, **kw: images)
     assert textes[-1] in r.rechercher('Quelles pièces utiliser ?', 'manuel.pdf')
+
+
+@pytest.mark.parametrize('question, sommaire_attendu', [
+    ('Selon la section Spare parts, quelles pièces utiliser ?', False),
+    ('Que contient le sommaire ?', True),
+])
+def test_sommaire_ne_remplace_pas_la_section_technique(monkeypatch, question, sommaire_attendu):
+    import recherche_multimodale as r
+    monkeypatch.setenv('MAINTIDOC_RERANKER', 'none')
+    sommaire = ('manuel.pdf', 2, 'tableau', '1.4 Warranty...........2 1.5 Spare parts...........2', .01)
+    instruction = ('manuel.pdf', 3, 'texte', 'Only use original spare parts.', .3)
+    monkeypatch.setattr(r, 'chercher_passages', lambda *a, **kw: [sommaire, instruction])
+    monkeypatch.setattr(r, 'chercher_images', lambda *a, **kw: [])
+    resultats = r.rechercher(question, 'manuel.pdf')
+    assert instruction in resultats
+    assert (sommaire in resultats) == sommaire_attendu

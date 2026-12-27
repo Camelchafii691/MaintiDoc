@@ -5,7 +5,7 @@ from pathlib import Path
 import psycopg
 
 from description_images import decrire_image
-from lecture_document import lire_document
+from lecture_document import lire_document, formater_ligne
 from recherche_images import URL, encoder_photo
 from configuration import chemin_donnees, stockage
 from vectorisation import encoder_textes
@@ -28,16 +28,28 @@ def vectoriser_textes(textes):
     return encoder_textes(textes)
 
 
+def preparer_extraits(passages, document):
+    extraits = []
+    for passage in passages:
+        contenu = passage["contenu"]
+        if passage["type"] == "tableau":
+            if "symptome" in passage:
+                contenu = formater_ligne(passage["symptome"], passage["solutions"], document, passage["page"])
+            elif "document" in passage:
+                contenu = contenu.replace(f"\nDocument : {passage['document']}\n", f"\nDocument : {document}\n")
+            morceaux = [contenu] if contenu.strip() else []
+        else:
+            morceaux = decouper(contenu)
+        extraits.extend((passage["page"], passage["type"], texte) for texte in morceaux)
+    return extraits
+
+
 def indexer_document(chemin, nom_original):
     empreinte = hashlib.sha256(chemin.read_bytes()).hexdigest()
     document = f"{Path(nom_original).stem}-{empreinte[:12]}.pdf"
     pages, passages, images = lire_document(chemin)
 
-    extraits = [
-        (passage["page"], passage["type"], texte)
-        for passage in passages
-        for texte in decouper(passage["contenu"])
-    ]
+    extraits = preparer_extraits(passages, document)
     if not extraits and not images:
         raise ValueError("Aucun texte, tableau ou visuel exploitable dans ce PDF.")
 

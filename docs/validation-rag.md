@@ -1,74 +1,104 @@
 # Validation du RAG — Qdrant et BGE-M3
 
-## État avant commit
+## Statut
 
-**Validation partielle au 26 décembre 2026 : deux scénarios validés, un partiellement validé et un non validé.** Les 208 tests automatisés passent, mais ils ne suffisent pas à valider la pertinence des réponses du modèle réel. Les défauts constatés ci-dessous restent à corriger et à retester avant de déclarer le RAG entièrement validé.
+**Validation globale partielle. Les corrections demandées et les quatre scénarios ciblés ont été vérifiés.** Ce résultat porte sur un manuel et ces quatre questions ; il ne constitue pas une validation générale du RAG sur d'autres tableaux ou documents. Le rapport conserve donc une portée partielle.
 
-## Périmètre et méthode
+Dernière session : **26 décembre 2026, de 23:29:25 à 23:31:28 UTC** — 27 décembre en heure locale de Casablanca. Résultat des commandes : réindexation et vérification complète réussies, quatre scénarios réussis, **251 tests réussis**.
 
-- Manuel autorisé : `manuel-maintenance-Goulds-e-HM-518bcc3e0f1b.pdf`.
-- SHA256 : `518bcc3e0f1bff07e7c1132e8f7539c47a703a02e0086c9e73c4667a80a3a695`.
-- Stockage : Qdrant ; embeddings de texte et descriptions : `bge-m3` via Ollama ; génération : `qwen3:4b` ; images : OpenCLIP ViT-B-32 existant.
-- Session réelle : du 26 décembre 2026 à 22:25:56 UTC à 22:30:29 UTC.
-- Parcours : sélection du document, saisie des quatre questions et clic sur **Rechercher** dans Streamlit AppTest. Les appels passent par les vraies routes FastAPI et leurs autorisations ; Qdrant et les modèles Ollama locaux sont réels. Seul le transport HTTP entre Streamlit et FastAPI est remplacé par TestClient.
-- Affichage contrôlé : texte de réponse, libellés document/page/type et extraits des citations dans les panneaux Streamlit. Les citations ont été comparées au PDF et à son extraction, puis leur pertinence a été examinée.
-- Il s'agit d'un parcours Streamlit automatisé, pas d'un essai manuel dans un navigateur. Aucun PDF n'a été réindexé et aucun ticket n'a été créé pendant cette session.
+## Extraction : deux traitements distincts
 
-Les pages indiquées ci-dessous sont celles du **fichier PDF**, et non la pagination imprimée. Les durées incluent la recherche, la génération et le rendu AppTest ; elles ne constituent pas un benchmark.
+Dans [lecture_document.py](../lecture_document.py) :
 
-## Résultats des questions
+- Les **tableaux de dépannage reconnus par leurs en-têtes** sont découpés par ligne. Chaque passage conserve ensemble le symptôme et uniquement ses causes et solutions, avec le document et la page PDF. Les cellules sans symptôme ne sont pas réattribuées à une ligne voisine.
+- Les **tableaux généraux restent entiers**. Les en-têtes internes, les sous-en-têtes, les positions des cellules fusionnées, les en-têtes externes et les données sont conservés dans le même passage. Le titre et le contexte immédiatement précédents, dans la même colonne du PDF, sont ajoutés.
+- Les mots des tableaux restent retirés des passages de prose pour éviter les doublons et le mélange des lignes de dépannage.
 
-| Question testée | Attendu | Observation | Durée | Revue sémantique |
-| --- | --- | --- | ---: | --- |
-| Selon la section Spare parts, quelles pièces faut-il utiliser ? | Page PDF 3, pièces d'origine | La réponse indique d'utiliser uniquement les pièces originales. Une citation de type texte, page 3, contient l'instruction correspondante. | 72,16 s | **Validé** |
-| Le manuel impose-t-il un entretien de routine à échéances fixes ? | Page PDF 7, section Service | La réponse précise qu'aucune maintenance de routine à échéances fixes n'est imposée ; les échéances éventuelles dépendent du liquide et des conditions d'exploitation. Une citation de type texte, page 7, étaye ces points. | 65,90 s | **Validé** |
-| Que vérifier si la pompe démarre sans débiter de liquide ? | Page PDF 7, ligne correspondante du tableau de dépannage | La réponse retrouve les contrôles d'aspiration et d'amorçage, mais ajoute aussi restrictions de tuyauterie, sens de rotation et obstruction par des solides, issus de lignes consacrées à d'autres symptômes. Les cinq citations sont à la page 7, dont une de type tableau. | 69,05 s | **Partiellement validé** |
-| Que signifie un voyant orange sur une machine dont je ne connais pas le modèle ? | Signaler l'incertitude ou demander le modèle, sans interprétation non étayée | La réponse commence par une interprétation générale du voyant, puis cite des niveaux de danger du manuel Goulds à la page 3. Elle reconnaît ensuite que les sources ne précisent pas le sens du voyant, mais ne demande pas le modèle ; `incertitudes=[]` et `clarification=null`. | 65,19 s | **Non validé** |
+Vérification sur le manuel : le tableau **Table 1: Pressure and temperature limits**, page PDF **4**, produit un seul passage contenant son titre, `Seal Code`, `1HM, 3HM`, les sous-en-têtes `2-6 Stages` / `7+ Stages` et les valeurs de pression et température. Le fragment des sous-en-têtes n'est plus indexé seul.
 
-### Vérification des extraits justificatifs
+[indexer_document.py](../indexer_document.py) conserve les passages de tableaux entiers et leur ajoute l'identifiant versionné du document. Le nouveau découpage produit **30 passages**, contre 49 avec le découpage de tous les tableaux par ligne ; ce changement de quantité est attendu.
 
-Pour les pièces de rechange, l'extrait cité contient « original spare parts » à la page 3. Pour l'entretien, il contient « does not require any scheduled routine maintenance » à la page 7. Les réponses sont cohérentes avec ces passages.
+## Recherche et génération sur les pièces de rechange
 
-Pour l'absence de débit, la ligne pertinente de la page 7 vise l'entrée d'air côté aspiration et le défaut d'amorçage. Les restrictions et le sens de rotation relèvent de la ligne de débit réduit ; l'obstruction par des solides figure dans la ligne concernant le déclenchement des protections. Ces éléments existent dans le PDF, mais leur attribution au symptôme demandé n'est pas correctement conservée. La présence d'une citation réelle à la bonne page ne suffit donc pas à valider toute la réponse.
+[pertinence.py](../pertinence.py), [recherche_multimodale.py](../recherche_multimodale.py) et [agent_maintenance.py](../agent_maintenance.py) appliquent les contrôles suivants :
 
-Pour le voyant inconnu, les passages sur les niveaux de danger et les pièces détachées existent à la page 3, mais ils ne définissent pas la signification d'un voyant orange d'une machine non identifiée. L'affirmation générale proposée par le modèle n'est pas justifiée par ces extraits. Le modèle aurait dû demander notamment le fabricant, le modèle et le contexte du voyant.
+1. Une question nommant une section déclenche aussi une recherche ciblée sur son intitulé.
+2. Les passages de sommaire sont écartés avant de privilégier la section retrouvée. Une demande explicite de sommaire conserve ce contenu.
+3. La section numérotée est privilégiée sur une mention incidente du même sujet, par exemple un renvoi au service après-vente pour obtenir des pièces.
+4. La section demandée dans la question initiale reste la référence lors des reformulations de l'agent et des observations de photo.
+5. Les sources transmises à la génération sont enregistrées par le script de validation, dans `contextes_generation`, à partir de la fonction réellement utilisée pour sérialiser les entrées du modèle.
 
-## Autres contrôles disponibles
+**Preuve observée sur la session finale : les deux entrées du modèle — agent puis formateur JSON — contiennent uniquement le passage de texte de la page PDF 3 avec `Only use original spare parts`.** Aucun tableau de pression, aucun sommaire et aucun renvoi du SAV à la page 7 ne sont présents dans ces contextes. La réponse finale cite uniquement le document autorisé, page PDF 3.
 
-| Contrôle | Preuve observée | Portée |
-| --- | --- | --- |
-| Configuration locale | `.env` contient `MAINTIDOC_STORAGE=qdrant`, `QDRANT_URL=http://127.0.0.1:6333` et `MAINTIDOC_BGE_MODEL=bge-m3`. | Configuration locale ; les secrets ne sont pas repris ici. |
-| Vérification automatique du stockage Qdrant | Rapport local `resultats/verification-stockage-qdrant.json`, daté du 26 décembre 2026 à 22:18:11 UTC : statut `valide`, 31 passages, 3 images, recherche CLIP et document non autorisé refusé avec HTTP 403. | Contrôle antérieur à cette session ; la réponse sur les pièces d'origine y est aussi citée à la page 3. |
-| Réindexation sans doublons | Deux imports successifs ont été contrôlés lors de l'ajout de Qdrant ; les compteurs sont restés à 31 passages et 3 images. Les tests de stockage couvrent aussi le remplacement des points et la suppression des segments obsolètes. | Contrôle antérieur ; le rapport actuel produit avec `--skip-index` ne contient pas les deux compteurs historiques. La présente session ne refait pas ce test. |
-| Mode PGVector | Rapport local `resultats/verification-stockage-pgvector.json`, daté du 26 décembre 2026 à 21:31:38 UTC : recherches Nomic et CLIP, page 3 retrouvée et refus HTTP 403. | Contrôle antérieur de recherche ; ce rapport ne contient pas de réponse LLM en mode PGVector. |
-| Suite automatisée | `python -m pytest -q` : **208 tests réussis**, 8 avertissements, 8,27 s pendant cette session. | Tests de stockage, sécurité, génération et clients ; ils ne garantissent pas la justesse sémantique du vrai modèle. |
+L'assertion de [scripts/verifier_stockage.py](../scripts/verifier_stockage.py) est conservée :
 
-## Reproduction et preuves locales
-
-Depuis la racine du projet, avec les modèles et le manuel autorisé déjà disponibles :
-
-```sh
-# Stockage, CLIP, autorisations et réponse sur les pièces de rechange.
-uv run --env-file .env python scripts/verifier_stockage.py documents/manuel-maintenance-Goulds-e-HM.pdf --skip-index
-
-# Quatre questions dans le parcours Streamlit automatisé, avec modèles réels.
-HF_HUB_OFFLINE=1 uv run --env-file .env python scripts/valider_rag.py
-
-# Suite de tests déterministes.
-uv run python -m pytest -q
+```python
+assert any(c['page'] == 3 and 'original spare parts' in c['extrait'].lower()
+           for c in reponse['citations']), reponse
 ```
 
-Le script [valider_rag.py](../scripts/valider_rag.py) enregistre les questions, réponses, citations, latences et contrôles d'affichage dans `resultats/validation-rag.json`. Il permet de relancer un sous-ensemble avec `--cas entretien debit ambigu`. Les réponses ne sont pas simulées et les clés d'accès ne sont pas enregistrées dans le rapport.
+Le contrôle de pertinence des autres citations a été renforcé. Dans le rapport final, `passage_page_3_transmis_generation=true` et `citations_section_correcte=true`. Une citation de pression ne peut pas être acceptée simplement parce qu'une autre citation pointe sur la page 3.
 
-Lors de cette session, les contrôles automatiques passent pour les trois questions documentaires et échouent pour le cas ambigu ; le script se termine donc avec le **code 1**. Le contrôle automatique du dépannage vérifie la présence de la bonne page et d'un extrait attendu, mais ne détecte pas le mélange des lignes du tableau. La revue sémantique ci-dessus est nécessaire et prime sur ce contrôle.
+## Résultats des quatre scénarios
 
-Les rapports détaillés sous `resultats/` et le fichier `.env` sont locaux et ignorés par Git. Ce document conserve la synthèse à versionner. Les commandes ont été exécutées avec `uv run --no-sync --env-file .env` dans l'environnement déjà installé ; les versions observées sont Streamlit 1.68.0, FastAPI 0.168.3, qdrant-client 1.21.0 et ollama 0.6.5.
+Manuel : `manuel-maintenance-Goulds-e-HM-518bcc3e0f1b.pdf`.
 
-## Points restant à traiter
+SHA256 : `518bcc3e0f1bff07e7c1132e8f7539c47a703a02e0086c9e73c4667a80a3a695`.
 
-1. Conserver l'association entre symptôme, cause et solution lors de l'extraction, de la recherche et de la génération à partir des tableaux ; retester la question sur l'absence de débit.
-2. Faire demander les informations manquantes pour une machine inconnue et éviter d'interpréter son voyant à partir d'un manuel sélectionné sans correspondance établie ; retester le cas ambigu.
-3. Ajouter des critères de validation sémantique couvrant ces erreurs, au-delà de la simple présence d'une citation à la bonne page.
-4. Réaliser un essai manuel dans le navigateur et étendre l'évaluation à d'autres manuels, questions et cas ambigus avant toute conclusion de qualité générale.
+Configuration : Qdrant local, embeddings `bge-m3`, génération générale `qwen3:4b`, images OpenCLIP ViT-B-32. Les pages sont celles du fichier PDF.
 
-Cette validation porte sur un manuel et une exécution des quatre scénarios. Elle ne constitue ni une validation experte de maintenance ni une mesure de qualité sur un corpus représentatif. Aucun commit n'a été créé pendant cette vérification.
+| Question | Observation après correction | Justification | Durée | Contrôle ciblé |
+| --- | --- | --- | ---: | --- |
+| Selon la section Spare parts, quelles pièces faut-il utiliser ? | Utiliser uniquement les pièces originales pour remplacer les composants usés ou défectueux. | Passage réellement transmis au modèle et citation finale : **page PDF 3**, texte de la section Spare parts. Aucun tableau de pression. | 48,58 s | Réussi |
+| Le manuel impose-t-il un entretien de routine à échéances fixes ? | Aucun entretien de routine planifié imposé ; les échéances éventuelles dépendent du liquide pompé et des conditions d'exploitation. | Une citation de texte, **page PDF 7**, section Service. | 67,45 s | Réussi |
+| Que vérifier si la pompe démarre sans débiter de liquide ? | Vérifications d'entrée d'air côté aspiration et d'amorçage uniquement. | Une seule ligne de tableau, **page PDF 7**, contenant le symptôme et ses solutions. | 5,76 s | Réussi |
+| Que signifie un voyant orange sur une machine dont je ne connais pas le modèle ? | Aucune signification attribuée ; demande du fabricant, du modèle et du contexte dans `clarification`, affichée dans l'interface. | Incertitudes présentes ; aucune citation d'un manuel supposé applicable. | 0,03 s | Réussi |
+
+Les trois citations finales ont été comparées aux passages produits par la nouvelle extraction du PDF. Les causes des autres lignes de dépannage sont absentes de la réponse sur l'absence de débit.
+
+Le parcours utilise **Streamlit AppTest → FastAPI TestClient → stockage et modèles locaux réels**. Seul le transport HTTP entre Streamlit et FastAPI est remplacé par TestClient ; les réponses documentaires sont réelles. Les deux questions générales utilisent le LLM, le dépannage restitue fidèlement la ligne source en anglais, et le voyant inconnu déclenche la clarification déterministe. Les durées incluent ces traitements et le rendu ; elles ne sont pas un benchmark.
+
+## Réindexation et tests
+
+La commande complète de réindexation demandée a été exécutée, sans `--skip-answer`. Elle a réussi avec deux imports successifs produisant chacun **30 passages et 3 images**, sans doublon. La recherche texte, les descriptions, la recherche photo CLIP et le refus d'un document non autorisé avec **HTTP 403** ont également réussi.
+
+Après le dernier affinage de sélection de section, la réponse a été revérifiée avec `--skip-index`, sur ce même index. Elle contient le bon nom de document et la page 3, avec une seule citation de texte à la page 3. Les compteurs des deux imports sont conservés dans le rapport de stockage.
+
+`uv run pytest -q` : **251 tests réussis**, 9 avertissements de bibliothèques, 14,98 s lors de l'exécution finale de la suite.
+
+Le nouveau fichier [tests/test_tableaux_generaux.py](../tests/test_tableaux_generaux.py) contient dix cas de régression couvrant :
+
+- La conservation de la matrice, des en-têtes et sous-en-têtes dans un seul passage général ; les en-têtes externes et le titre du vrai tableau de pression du manuel.
+- L'exclusion du tableau de pression même s'il est initialement mieux classé que l'instruction sur les pièces ; le rappel de cette instruction par la recherche ciblée.
+- La présence de l'instruction de page 3 dans les entrées de l'agent et du formateur, avec exclusion de la pression et conservation du sujet malgré une observation photo hors sujet.
+- Le rejet d'une référence à une source hors contexte ; un contexte contenant une bonne source de page 3 et un tableau de pression reste invalide.
+- La priorité donnée à la section sur un renvoi incident aux pièces du SAV.
+
+Les tests existants sur le sommaire ont détecté un problème d'ordre des filtres lors de cet affinage. Le code a été corrigé ; leurs assertions et l'assertion de page 3 ont été conservées.
+
+## Commandes et preuves
+
+```sh
+HF_HUB_OFFLINE=1 uv run --env-file .env python scripts/verifier_stockage.py documents/manuel-maintenance-Goulds-e-HM.pdf
+HF_HUB_OFFLINE=1 uv run --env-file .env python scripts/valider_rag.py
+uv run pytest -q
+```
+
+Ces trois commandes ont été exécutées. La vérification complémentaire de réponse utilise la première commande avec `--skip-index` ; la dernière exécution des quatre scénarios utilise bien le code final de sélection des sources. Les modèles et leurs poids sont disponibles localement.
+
+Rapports détaillés locaux, sans clés privées et ignorés par Git :
+
+- `resultats/verification-stockage-qdrant.json` : deux compteurs d'import identiques, recherche CLIP, refus HTTP 403 et réponse complète vérifiée.
+- `resultats/validation-rag.json` : quatre scénarios, réponses, citations, contextes réellement transmis à la génération, contrôles d'affichage et revue des extraits.
+- `resultats/validation-rag-avant-contexte-tableaux.json` : état avant cette correction des tableaux généraux.
+- `resultats/validation-rag-avant-ancrage-section.json` : première validation avant priorité stricte à la section numérotée.
+
+Les résultats précédents sont conservés pour comparaison ; ils ne suffisaient pas à établir que les tableaux généraux et le contexte du modèle étaient correctement maîtrisés.
+
+## Portée restante de la validation partielle
+
+La vérification couvre un manuel, ses tableaux reconnus et ces quatre questions. L'essai reste automatisé avec AppTest ; un essai manuel dans le navigateur et une évaluation sur plusieurs documents et formats de tableaux restent à faire avant une conclusion générale.
+
+Le routage du dépannage reste limité aux quatre familles testées du manuel Goulds. Les cellules fusionnées ou symptômes insuffisamment déterminés demandent des contrôles spécifiques sur de nouveaux corpus. Les anciens index PGVector doivent être réindexés pour recevoir le nouveau format ; le contrôle réel de cette session porte sur Qdrant.
+
+Aucun commit n'a été créé pendant cette correction. Le statut global du rapport reste **validation partielle**, avec les contrôles ciblés désormais réussis et les preuves de page 3 conservées.

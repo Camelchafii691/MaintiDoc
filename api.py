@@ -148,7 +148,8 @@ def analyser_document(s: Session, pdf: UploadFile = File()):
         p = Path(dossier)/"document.pdf"
         p.write_bytes(donnees)
         pages, passages, images = lire_document(p)
-    return {"pages": pages, "tableaux": sum(p["type"] == "tableau" for p in passages), "images": len(images)}
+    tableaux = {(p["page"], p.get("tableau", 0)) for p in passages if p["type"] == "tableau"}
+    return {"pages": pages, "tableaux": len(tableaux), "images": len(images)}
 
 
 def verifier_pdf(donnees):

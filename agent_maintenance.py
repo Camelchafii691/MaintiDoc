@@ -1,5 +1,6 @@
 """Agent authentifié : outils documentaires et brouillons, aucun outil d'approbation."""
 import json
+import re
 from io import BytesIO
 
 from langchain.agents import create_agent
@@ -13,6 +14,8 @@ from recherche_multimodale import rechercher
 from schemas import Citation, GenerationDocumentaire, ReponseDocumentaire
 from vision import analyser_photo
 from workflow import demarrer
+from depannage import est_demande_depannage, lignes_correspondantes, lire_ligne, normaliser
+from pertinence import selectionner_section
 
 PROMPT = """Tu es MaintiDoc, assistant de maintenance. Réponds directement en français en 80 mots maximum.
 Consulte les sources déjà recherchées et complète avec les outils si nécessaire. Cherche en anglais pour un manuel anglais.
@@ -23,6 +26,8 @@ sous la forme [1], sans inventer de référence.
 Un sommaire ou un renvoi de page ne prouve pas le contenu d'une section : pour une
 question technique, cite le passage qui contient l'instruction elle-même. Les pages
 des sources sont les pages du fichier PDF ; ne les remplace pas par la pagination imprimée.
+Pour un dépannage, conserve l'association exacte symptôme/causes/solutions d'une ligne.
+Une autre ligne du même tableau n'est pas une justification applicable à ce symptôme.
 Les ressemblances visuelles et descriptions automatiques sont incertaines : elles ne
 prouvent pas l'identité d'un équipement ni la signification d'un voyant. Si le modèle
 ou la légende sont ambigus, demande une précision. Ne garantis aucun diagnostic.
@@ -33,6 +38,55 @@ sans le déduire d'une photo. Prépare un brouillon uniquement à sa demande exp
 Tu ne peux ni approuver ni créer un ticket : seule une action humaine distincte le permet.
 Ne présente jamais un brouillon comme un ticket déjà créé.
 """
+
+
+def demander_identification():
+    return ReponseDocumentaire(
+        reponse="Je ne peux pas déterminer la signification de ce voyant sans identifier la machine et une source applicable.",
+        clarification="Précise le fabricant, le modèle et le contexte du voyant (fixe ou clignotant, moment d'apparition, message affiché).",
+        incertitudes=["Le manuel sélectionné ne prouve pas l'identité de la machine ni la signification de son voyant."],
+    )
+
+
+def sources_generation(sources):
+    """Sources publiques effectivement incluses dans chaque entrée du modèle."""
+    return [{"source_id": i + 1, **c.model_dump()} for i, c in enumerate(sources)]
+
+
+def est_question_voyant(question):
+    return bool(re.search(r"\b(?:voyant|led|temoin|indicator)\b|warning light", normaliser(question)))
+
+
+def machine_identifiee(question, document):
+    t = normaliser(question)
+    if re.search(r"inconnu|ne connais pas|sans modele|pas identifi|non identifi|aucune idee|ignore.*modele", t):
+        return False
+    # La sélection du PDF, à elle seule, ne constitue pas une identification.
+    mentions = re.findall(r"\b[a-z0-9]+(?:-[a-z0-9]+)+\b", t)
+    if any(mention in normaliser(document) for mention in mentions):
+        return True
+    modele = re.search(r"\bmodele\s*(?:[:=]\s*|est\s+)?([a-z0-9][\w.-]*)", t)
+    return bool(modele and len(modele[1]) > 1 and modele[1] not in {"inconnu", "inconnue", "absent", "non", "pas"}
+                and re.search(r"(?<!\w)" + re.escape(modele[1]) + r"(?!\w)", normaliser(document)))
+
+
+def repondre_depannage(question, document):
+    lignes = lignes_correspondantes(question, rechercher(question, document), document)
+    uniques = {(lire_ligne(p[3])[0], lire_ligne(p[3])[1]) for p in lignes}
+    if len(uniques) != 1:
+        return ReponseDocumentaire(
+            reponse="Je ne peux pas isoler une ligne de dépannage correspondant uniquement à ce symptôme.",
+            clarification="Précise le symptôme exact et la page du tableau. Vérifie que le document a été réindexé avec des lignes distinctes.",
+            outils=["recherche_documentaire"],
+        )
+    nom, page, nature, contenu, _ = lignes[0]
+    _, solutions, _, _ = lire_ligne(contenu)
+    # Rendu extractif : le modèle ne peut ajouter les causes d'une autre ligne.
+    return ReponseDocumentaire(
+        reponse="Pour ce symptôme, le manuel indique (texte original) :\n\n" + solutions,
+        citations=[Citation(document=nom, page=page, type=nature, extrait=contenu)],
+        outils=["recherche_documentaire"],
+    )
 
 
 def assembler_reponse(generation, sources, outils, brouillon=None):
@@ -54,6 +108,21 @@ def assembler_reponse(generation, sources, outils, brouillon=None):
 def repondre(question, document, jeton, *, photo=None):
     utilisateur = authentifier(jeton)
     utilisateur.autoriser("documents:read", document=document)
+    question_documentaire = question
+    if est_question_voyant(question):
+        if not machine_identifiee(question, document):
+            return demander_identification()
+        passages = rechercher(question, document)
+        couleurs = [c for c in ("orange", "rouge", "vert", "red", "green", "amber") if c in normaliser(question)]
+        applicables = [p for p in passages if p[0] == document and p[2] in {"texte", "tableau"}
+                       and est_question_voyant(p[3]) and all(c in normaliser(p[3]) for c in couleurs)]
+        if not applicables:
+            return demander_identification()
+        nom, page, nature, texte, _ = applicables[0]
+        return ReponseDocumentaire(reponse="Le passage du manuel applicable indique (texte original) :\n\n" + texte,
+            citations=[Citation(document=nom, page=page, type=nature, extrait=texte)], outils=["recherche_documentaire"])
+    if est_demande_depannage(question):
+        return repondre_depannage(question, document)
     sources, outils = [], []
     brouillon = None
     appels = 0
@@ -72,6 +141,11 @@ def repondre(question, document, jeton, *, photo=None):
         enregistrer("recherche_documentaire")
         utilisateur.autoriser("documents:read", document=document)
         passages = rechercher(requete, document, photo=BytesIO(photo) if photo else None)
+        # Une reformulation par l'agent ne doit pas élargir la section demandée.
+        deja_vues = [(c.document, c.page, c.type, c.extrait, 0.0) for c in sources]
+        autorisees = selectionner_section(question_documentaire, passages + deja_vues)
+        cles = {tuple(p[:4]) for p in autorisees}
+        passages = [p for p in passages if tuple(p[:4]) in cles]
         resultats = []
         for nom, page, nature, texte, _ in passages:
             c = Citation(document=nom, page=page, type=nature, extrait=texte[:6000])
@@ -123,8 +197,7 @@ def repondre(question, document, jeton, *, photo=None):
     agent = create_agent(model=modele, tools=liste, system_prompt=PROMPT)
     contexte = [{"role": "user", "content": question}]
     if sources:
-        contexte[0]["content"] += "\nSources déjà recherchées : " + json.dumps([
-            {"source_id": i+1, **c.model_dump()} for i, c in enumerate(sources)], ensure_ascii=False)
+        contexte[0]["content"] += "\nSources déjà recherchées : " + json.dumps(sources_generation(sources), ensure_ascii=False)
     contexte[0]["content"] += "\n/no_think"
     resultat = agent.invoke({"messages": contexte}, config={"recursion_limit": 18})
     generation = resultat.get("structured_response")
@@ -148,7 +221,7 @@ def repondre(question, document, jeton, *, photo=None):
                 "N'affirme jamais qu'un brouillon est un ticket créé. Réponds dans le schéma JSON demandé.")},
             {"role": "user", "content": json.dumps({"question": question[:4000],
                 "observations_mcp": observations, "brouillon": brouillon,
-                "sources_disponibles": [{"source_id": i+1, **c.model_dump()} for i, c in enumerate(sources)]}, ensure_ascii=False)+"\n/no_think"},
+                "sources_disponibles": sources_generation(sources)}, ensure_ascii=False)+"\n/no_think"},
         ])
     generation = GenerationDocumentaire.model_validate(generation)
     return assembler_reponse(generation, sources, outils, brouillon)

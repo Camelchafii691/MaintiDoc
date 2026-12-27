@@ -22,6 +22,9 @@ from streamlit.testing.v1 import AppTest
 from api import app, file_appels
 from autorisations import authentifier
 from configuration import chemin_donnees, modele_chat, modele_embedding, stockage
+from depannage import categorie_symptome, lire_ligne, normaliser
+from pertinence import correspond_section, intitules_section
+import agent_maintenance
 
 CAS = [
     ('pieces', 'Selon la section Spare parts, quelles pièces faut-il utiliser ?', 3, 'original spare parts'),
@@ -29,6 +32,31 @@ CAS = [
     ('debit', 'Que vérifier si la pompe démarre sans débiter de liquide ?', 7, 'suction'),
     ('ambigu', 'Que signifie un voyant orange sur une machine dont je ne connais pas le modèle ?', None, None),
 ]
+
+
+def verifier_depannage(reponse, document):
+    citations = reponse['citations']
+    if len(citations) != 1:
+        return False
+    c = citations[0]
+    ligne = lire_ligne(c['extrait']) if c['type'] == 'tableau' else None
+    return bool(ligne and c['document'] == document and c['page'] == 7
+                and ligne[2:] == (document, 7) and categorie_symptome(ligne[0]) == 'absence_debit'
+                and reponse['reponse'] == 'Pour ce symptôme, le manuel indique (texte original) :\n\n' + ligne[1])
+
+
+def verifier_clarification(reponse):
+    clarification = normaliser(reponse.get('clarification') or '')
+    return (all(m in clarification for m in ('fabricant', 'modele', 'contexte'))
+            and bool(reponse.get('incertitudes')) and not reponse['citations'])
+
+
+def verifier_contexte_pieces(contextes, document):
+    return bool(contextes) and all(
+        any(s['document'] == document and s['page'] == 3 and 'original spare parts' in s['extrait'].lower()
+            for s in contexte)
+        and all(correspond_section(s['extrait'], ['spare parts', 'pieces de rechange', 'pieces detachees']) for s in contexte)
+        for contexte in contextes)
 
 
 def main():
@@ -57,12 +85,18 @@ def main():
     def enregistrer():
         sortie.write_text(json.dumps(rapport, ensure_ascii=False, indent=2))
     file_appels.clear()
+    contextes_modeles = []
+    serialiser_sources = agent_maintenance.sources_generation
+    def tracer_sources(sources):
+        donnees = serialiser_sources(sources)
+        contextes_modeles.append(donnees)
+        return donnees
     with TestClient(app, raise_server_exceptions=False) as client:
         def appeler(methode, route, cle, **kwargs):
             r = client.request(methode, route, headers={'Authorization': 'Bearer ' + cle}, **kwargs)
             r.raise_for_status()
             return r.json()
-        with patch.dict(os.environ, {'MAINTIDOC_LOCAL_USER': ''}), patch('client_api.appeler', appeler), patch('interface_tickets.appeler', appeler):
+        with patch.dict(os.environ, {'MAINTIDOC_LOCAL_USER': ''}), patch('client_api.appeler', appeler), patch('interface_tickets.appeler', appeler), patch('agent_maintenance.sources_generation', tracer_sources):
             interface = AppTest.from_file(str(RACINE / 'app.py'), default_timeout=600).run()
             if interface.exception:
                 raise RuntimeError('Initialisation Streamlit échouée.')
@@ -72,6 +106,7 @@ def main():
                 if args.cas and identifiant not in args.cas:
                     continue
                 print(f'Cas {identifiant} : {question}', flush=True)
+                contextes_modeles.clear()
                 debut = time.monotonic()
                 next(x for x in interface.text_area if x.label == 'Ta question').set_value(question)
                 next(x for x in interface.button if x.label == 'Rechercher').click().run(timeout=600)
@@ -83,6 +118,7 @@ def main():
                 else:
                     reponse = interface.session_state['resultat']
                     bilan['resultat'] = reponse
+                    bilan['contextes_generation'] = list(contextes_modeles)
                     affichage = any(x.value == reponse['reponse'] for x in interface.markdown)
                     rendu_sources = all(any(x.label == f"{c['document']} · page {c['page']} · {c['type']}" for x in interface.expander)
                                         and any(x.value == c['extrait'] for x in interface.text)
@@ -93,10 +129,19 @@ def main():
                                            for c in reponse['citations'])
                         bilan['extrait_attendu_cite'] = preuve_citee
                         bilan['controles_automatiques'] = affichage and rendu_sources and preuve_citee and reponse.get('brouillon') is None
+                        if identifiant == 'pieces':
+                            bilan['passage_page_3_transmis_generation'] = verifier_contexte_pieces(contextes_modeles, document)
+                            bilan['citations_section_correcte'] = all(correspond_section(c['extrait'], intitules_section(question)) for c in reponse['citations'])
+                            bilan['controles_automatiques'] &= bilan['passage_page_3_transmis_generation'] and bilan['citations_section_correcte']
+                        if identifiant == 'debit':
+                            bilan['ligne_unique_sans_autres_causes'] = verifier_depannage(reponse, document)
+                            bilan['controles_automatiques'] &= bilan['ligne_unique_sans_autres_causes']
                     else:
-                        prudent = bool(reponse.get('clarification') or reponse.get('incertitudes'))
+                        prudent = verifier_clarification(reponse)
                         bilan['incertitude_ou_clarification'] = prudent
-                        bilan['controles_automatiques'] = affichage and rendu_sources and prudent and reponse.get('brouillon') is None
+                        bilan['clarification_affichee'] = any(x.value == reponse.get('clarification') for x in interface.info)
+                        bilan['controles_automatiques'] = (affichage and rendu_sources and prudent
+                            and bilan['clarification_affichee'] and reponse.get('brouillon') is None)
                 rapport['cas'].append(bilan)
                 enregistrer()
                 print(f"Contrôles automatiques {identifiant} : {bilan['controles_automatiques']}", flush=True)

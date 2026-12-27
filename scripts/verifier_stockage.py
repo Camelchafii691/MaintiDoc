@@ -14,6 +14,7 @@ from autorisations import authentifier
 from configuration import chemin_donnees, stockage, url_postgres
 from recherche import chercher_passages
 from recherche_images import chercher_images
+from pertinence import correspond_section, intitules_section
 
 
 def compter(document):
@@ -93,6 +94,8 @@ def main():
             reponse = requete('POST', '/ask', data={'question': 'Selon la section Spare parts, quelles pièces faut-il utiliser ? Cite le manuel et sa page.', 'document': doc})
             assert reponse['citations'] and all(c['document'] == doc for c in reponse['citations']), reponse
             assert any(c['page'] == 3 and 'original spare parts' in c['extrait'].lower()
+                       for c in reponse['citations']), reponse
+            assert all(correspond_section(c['extrait'], intitules_section('Selon la section Spare parts, quelles pièces utiliser ?'))
                        for c in reponse['citations']), reponse
             assert 'origine' in reponse['reponse'].lower() or 'original' in reponse['reponse'].lower(), reponse
             rapport['reponse'] = reponse
