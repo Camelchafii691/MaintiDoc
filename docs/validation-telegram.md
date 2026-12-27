@@ -72,16 +72,27 @@ fabricant, du modèle ou de la plaque signalétique. La réponse ne cite aucune
 page du manuel Goulds et n'affirme aucun état de fonctionnement. Le cas de
 régression observé est donc validé dans la conversation réelle.
 
+### Photo avec modèle précisé : essai réel réussi
+
+La capture suivante, transmise le 27 décembre 2026, montre une image de
+plusieurs pompes avec une légende précisant « pompe Goulds e-HM » et demandant
+quelles pièces de rechange utiliser selon le manuel sélectionné. La réponse
+horodatée à 16:55 indique les pièces originales pour les composants usés ou
+défectueux et cite uniquement
+`manuel-maintenance-Goulds-e-HM-518bcc3e0f1b.pdf`, page PDF 3.
+Elle n'affirme aucun état de fonctionnement. Le parcours Telegram avec photo
+et modèle fourni par l'utilisateur est validé pour cette question. Cet essai
+ne démontre pas une reconnaissance autonome du modèle à partir des pixels,
+puisque l'identification était explicitement fournie dans la légende.
+
 ## Essais restant à effectuer
 
-- Vérifier le rendu pour une photo de l'équipement correspondant au manuel,
-  en précisant son modèle dans la légende.
 - Le refus d'un compte non autorisé est couvert par les tests ; un essai réel
   avec un second compte Telegram n'a pas été fourni.
 - L'affichage Telegram propose encore `/approve` et `/cancel` sur des
   brouillons terminés. Cette limite d'interface n'est pas corrigée par le
   présent changement ; les contrôles du backend restent applicables.
 
-Le parcours photo sans identification est validé sur ce cas réel ; la
+Les deux parcours photo sont validés sur ces cas réels ; la
 validation Telegram globale reste partielle pour les points ci-dessus.
 Aucun entraînement ou déploiement distant n'est associé à cette correction.
