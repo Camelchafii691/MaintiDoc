@@ -184,9 +184,11 @@ docker compose --profile integrated up -d --build --wait
 uv run --env-file .env python scripts/initialiser_base.py
 ```
 
-L’UID/GID permet au conteneur de lire les secrets et d’écrire dans les dossiers privés de l’utilisateur. L’image utilise les roues PyTorch CPU sous Linux. Les poids CLIP sont mis en cache dans `/tmp/huggingface` du conteneur ; un premier import nécessite donc Internet et une recréation du conteneur peut imposer un nouveau téléchargement.
+L’UID/GID permet au conteneur de lire les secrets et d’écrire dans les dossiers privés de l’utilisateur. L’image utilise les roues PyTorch CPU sous Linux. Les poids CLIP sont mis en cache dans `/tmp/huggingface`, conservé dans le volume Docker `huggingface_cache`. Le premier chargement nécessite Internet ; les suivants réutilisent ce cache, y compris après recréation du conteneur. Le volume évite de lire les gros poids à travers le partage de fichiers du Mac.
 
 Pour ajouter Telegram : `docker compose --profile integrated --profile telegram up -d`. Les ports API, Web et PostgreSQL sont liés à `127.0.0.1`. Pour un déploiement distant, ajouter TLS et une authentification organisationnelle, gérer les secrets, sauvegardes et restrictions réseau ; la configuration fournie cible une démonstration locale.
+
+Après le démarrage, `.venv/bin/python scripts/verifier_deploiement.py` contrôle les services locaux, les autorisations, les lectures MCP et une réponse avec document et page, sans créer de ticket. Le rapport reste dans `resultats/verification-docker.json`. Le déroulé complet et les commandes d'arrêt sont dans [docs/demonstration.md](docs/demonstration.md), les résultats observés dans [docs/validation-docker.md](docs/validation-docker.md).
 
 ## Vérifications
 

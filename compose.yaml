@@ -40,14 +40,18 @@ services:
       MAINTIDOC_VISION_MODEL: ${MAINTIDOC_VISION_MODEL:-moondream:1.8b}
       MAINTIDOC_RERANKER: none
       HF_HOME: /tmp/huggingface
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:8000:8000"]
     volumes:
       - ./.secrets:/app/.secrets:ro
       - ./resultats:/app/resultats
       - ./models:/app/models:ro
+      - huggingface_cache:/tmp/huggingface
     depends_on:
       postgres: {condition: service_healthy}
+      qdrant: {condition: service_started}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 10s
@@ -62,6 +66,11 @@ services:
     ports: ["127.0.0.1:8501:8501"]
     depends_on:
       api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
   telegram:
     image: maintidoc:0.4.0
     user: "${MAINTIDOC_UID:-1000}:${MAINTIDOC_GID:-1000}"
@@ -77,3 +86,4 @@ services:
 volumes:
   maintidoc_data:
   qdrant_data:
+  huggingface_cache:

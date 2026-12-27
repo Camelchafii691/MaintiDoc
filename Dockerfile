@@ -8,6 +8,6 @@ USER maintidoc
 COPY --chown=maintidoc:maintidoc pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
 COPY --chown=maintidoc:maintidoc . .
-RUN mkdir -p resultats models
+RUN mkdir -p resultats models /tmp/huggingface && chmod 1777 /tmp/huggingface
 ENV PATH="/app/.venv/bin:$PATH"
 CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
