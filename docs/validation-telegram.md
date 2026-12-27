@@ -117,11 +117,18 @@ tandis que le brouillon annulé affiche `Statut : annule` et conserve
 La correction de l'affichage des brouillons terminés est donc validée dans
 Telegram en plus des contrôles automatisés.
 
-## Essais restant à effectuer
+## Essai réel d'un compte non autorisé
 
-- Le refus d'un compte non autorisé est couvert par les tests ; un essai réel
-  avec un second compte Telegram n'a pas été fourni.
+L'utilisateur confirme avoir effectué l'essai depuis un autre compte Telegram
+et avoir reçu « Compte Telegram non autorisé. ». Ce résultat est consigné
+d'après son retour explicite, sans capture conservée ni observation directe
+par l'agent. Il complète les contrôles automatisés des gestionnaires décrits
+ci-dessus. Le retour ne détaille pas chaque commande testée ; il ne constitue
+donc pas une vérification manuelle de toutes les commandes depuis ce compte.
 
-Les deux parcours photo sont validés sur ces cas réels ; la
-validation Telegram globale reste partielle pour l'essai réel d'accès ci-dessus.
+Les parcours Telegram prévus dans cette validation ont été exercés : réponse
+documentaire sourcée, deux cas photo, historique simulé, préparation,
+approbation et annulation de ticket, affichage des brouillons terminés et
+refus d'un compte non autorisé. Ces résultats portent sur les cas et preuves
+décrits dans ce rapport ; ils ne garantissent pas tous les usages en production.
 Aucun entraînement ou déploiement distant n'est associé à cette correction.
