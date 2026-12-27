@@ -1,4 +1,4 @@
-"""Baseline embeddings sur les candidats annotés de validation, sans toucher au test."""
+"""Baseline embeddings sur validation ; accès au test uniquement sur demande explicite."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -48,9 +48,11 @@ def cosinus(a, b):
     return max(-1.0, min(1.0, sum(x*y for x, y in zip(a, b, strict=True))/norme))
 
 
-def lire_validation(chemin):
+def lire_dataset(chemin, split='validation'):
+    if split not in {'train', 'validation', 'test'}:
+        raise ValueError('Split inconnu.')
     fichier = Path(chemin)
-    if fichier.name == 'test.jsonl':
+    if fichier.name == 'test.jsonl' and split != 'test':
         raise ValueError('test.jsonl est réservé à la comparaison finale.')
     brut = fichier.read_bytes()
     lignes = [json.loads(l) for l in brut.decode().splitlines() if l.strip()]
@@ -58,10 +60,10 @@ def lire_validation(chemin):
         raise ValueError('Évaluation vide.')
     ids, questions = set(), set()
     for x in lignes:
-        if (x.get('split') != 'validation' or x.get('verified') is not True or not x.get('reviewer')
+        if (x.get('split') != split or x.get('verified') is not True or not x.get('reviewer')
                 or not isinstance(x.get('id'), str) or not x['id'].strip()
                 or not isinstance(x.get('query'), str) or not x['query'].strip()):
-            raise ValueError('Chaque question doit appartenir à validation et être vérifiée avec reviewer.')
+            raise ValueError(f'Chaque question doit appartenir à {split} et être vérifiée avec reviewer.')
         question = ' '.join(x['query'].casefold().split())
         if x['id'] in ids or question in questions:
             raise ValueError('Question ou identifiant dupliqué.')
@@ -88,14 +90,18 @@ def lire_validation(chemin):
         if m.get('files', {}).get(fichier.name) != sha256(brut):
             raise ValueError('Le dataset diffère du manifeste de préparation.')
         sources = {v['sha256']: v['split'] for v in m['documents'].values()}
-        if any(sources.get(c.get('source_sha256')) != 'validation' for x in lignes for c in x['candidates']):
-            raise ValueError('Un candidat provient d’un document hors validation.')
-    info = dict(path=str(fichier), sha256=sha256(brut), split='validation', queries=len(lignes),
+        if any(sources.get(c.get('source_sha256')) != split for x in lignes for c in x['candidates']):
+            raise ValueError('Un candidat provient d’un document hors du split demandé.')
+    info = dict(path=str(fichier), sha256=sha256(brut), split=split, queries=len(lignes),
         candidate_pairs=sum(len(x['candidates']) for x in lignes),
         candidates_per_query={x['id']:len(x['candidates']) for x in lignes},
         documents=sorted({c['document'] for x in lignes for c in x['candidates']}),
         annotation_review='source_review_by_agent; not an expert human validation')
     return lignes, info
+
+
+def lire_validation(chemin):
+    return lire_dataset(chemin, 'validation')
 
 
 def modele_ollama():
@@ -130,9 +136,11 @@ def agreger(details):
     return {m:sum(x['metrics'][m] for x in details)/len(details) for m in METRIQUES}
 
 
-def evaluer(dataset=DATASET):
+def evaluer(dataset=DATASET, *, split='validation'):
+    if split not in {'validation', 'test'}:
+        raise ValueError('Évaluation réservée à validation ou test.')
     debut = time.monotonic()
-    lignes, info = lire_validation(dataset)
+    lignes, info = lire_dataset(dataset, split)
     modele = modele_ollama()
     textes = list(dict.fromkeys(c['text'] for x in lignes for c in x['candidates']))
     vquestions = encoder_textes([x['query'] for x in lignes], requete=True)
@@ -148,7 +156,8 @@ def evaluer(dataset=DATASET):
         dataset=info, storage=stockage(), embedding=modele, parameters=PARAMETRES,
         unique_passages=len(textes), metrics=agreger(details), details=details,
         elapsed_seconds=time.monotonic()-debut,
-        scope='Fixed annotated validation pools; not retrieval over the full corpus. Test set not read.')
+        scope=f'Fixed annotated {split} pools; not retrieval over the full corpus.',
+        test_set_read=split == 'test')
 
 
 def ecrire_rapport(chemin, rapport):
@@ -166,7 +175,11 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--dataset', default=DATASET)
     p.add_argument('--output', default=SORTIE)
+    p.add_argument('--split', choices=('validation', 'test'), default='validation')
     args = p.parse_args()
-    rapport = evaluer(args.dataset)
-    ecrire_rapport(args.output, rapport)
+    if args.split == 'test' and args.dataset == DATASET:
+        p.error('--split test exige un --dataset explicite.')
+    rapport = evaluer(args.dataset, split=args.split)
+    sortie = args.output if args.split != 'test' or args.output != SORTIE else 'resultats/evaluation-baseline-test.json'
+    ecrire_rapport(sortie, rapport)
     print(json.dumps(rapport['metrics'],indent=2))
