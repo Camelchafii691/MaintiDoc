@@ -27,6 +27,10 @@ Un sommaire ou un renvoi de page ne prouve pas le contenu d'une section : pour u
 question technique, cite le passage qui contient l'instruction elle-même. Les pages
 des sources sont les pages du fichier PDF ; ne les remplace pas par la pagination imprimée.
 Pour un dépannage, conserve l'association exacte symptôme/causes/solutions d'une ligne.
+Pour une demande de tableau, présente les données des sources de type tableau disponibles.
+Distingue le titre du tableau de ses en-têtes et des libellés ajoutés à l'extraction.
+« Symptôme » et « Causes et solutions » sont des libellés, pas une preuve de titre.
+Si aucun titre explicite n'est visible, indique « titre absent de l'extrait ».
 Une autre ligne du même tableau n'est pas une justification applicable à ce symptôme.
 Les ressemblances visuelles et descriptions automatiques sont incertaines : elles ne
 prouvent pas l'identité d'un équipement ni la signification d'un voyant. Si le modèle
@@ -241,6 +245,10 @@ def repondre(question, document, jeton, *, photo=None):
                 "Les pages à citer sont les pages PDF des sources, jamais la pagination imprimée dans les extraits. "
                 "Le champ sources est obligatoire : recopie les source_id pertinents, par exemple [1, 3]. "
                 "Si aucune source ne répond à la question, formule une clarification. "
+                "Pour une demande de tableau, exploite les sources de type tableau disponibles. "
+                "Distingue le titre, les en-têtes et les libellés d'extraction. "
+                "Les libellés Symptôme et Causes et solutions ne prouvent pas le titre ni les en-têtes originaux. "
+                "Si aucun titre explicite n'est visible, indique titre absent de l'extrait. "
                 "Une observation visuelle ne prouve jamais le bon état ou le fonctionnement de la machine. "
                 "Ne cite que les passages applicables qui soutiennent effectivement la réponse. "
                 "N'affirme jamais qu'un brouillon est un ticket créé. Réponds dans le schéma JSON demandé.")},

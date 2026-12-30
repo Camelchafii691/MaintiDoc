@@ -49,6 +49,21 @@ PIECES = ('manuel.pdf', 3, 'texte', '1.5 Spare parts WARNING: Only use original 
 PRESSION = ('manuel.pdf', 4, 'tableau', extraire_lignes(TableauPression(), 'manuel.pdf', 4, contexte='Pressure and temperature limits')[0]['contenu'], .01)
 
 
+@pytest.mark.parametrize('question', [
+    'Présente un tableau du manuel et ses colonnes.',
+    'À la page 7 du PDF, quelles colonnes peux-tu lire dans le tableau ?',
+    'Describe the tables in this manual.',
+])
+def test_demande_tableau_conserve_tableaux_sans_fusion_images(monkeypatch, question):
+    import recherche_multimodale as r
+    monkeypatch.setattr(r, 'chercher_passages', lambda *args, **kwargs: [PIECES, PRESSION, PRESSION])
+    def images_interdites(**kwargs):
+        pytest.fail('Les images ne doivent pas concurrencer une demande de tableau.')
+    monkeypatch.setattr(r, 'chercher_images', images_interdites)
+    monkeypatch.setattr(r, 'reclasser_passages', lambda question, passages, **kwargs: passages)
+    assert r.rechercher(question, 'manuel.pdf') == [PRESSION]
+
+
 def test_recherche_pieces_exclut_pression_mieux_classee(monkeypatch):
     import recherche_multimodale as r
     monkeypatch.setenv('MAINTIDOC_RERANKER', 'none')

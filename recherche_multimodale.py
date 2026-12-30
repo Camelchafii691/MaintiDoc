@@ -35,6 +35,25 @@ def rechercher(question, document, *, photo=None, limite=8):
     if not re.search(r"sommaire|table of contents|plan du document", question, re.IGNORECASE):
         # Un renvoi de sommaire n'est pas la section technique qu'il annonce.
         textes = [p for p in textes if not est_sommaire(p[3])]
+    demande_tableau = re.search(
+        r"\b(?:tableaux?|tables?)\b", question, re.IGNORECASE
+    )
+    demande_sommaire = re.search(
+        r"sommaire|table of contents|plan du document",
+        question,
+        re.IGNORECASE,
+    )
+
+    if demande_tableau and not demande_sommaire:
+        tableaux = [
+            passage for passage in textes
+            if passage[2] == "tableau"
+        ]
+        uniques = list({
+            tuple(passage[:4]): passage
+            for passage in tableaux
+        }.values())
+        return reclasser_passages(question, uniques, limite=limite)
     if intitules:
         # Les descriptions automatiques ne justifient pas une section technique.
         uniques = list({tuple(p[:4]): p for p in textes}.values())
