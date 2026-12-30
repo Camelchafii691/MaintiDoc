@@ -39,7 +39,7 @@ def encoder_photo(fichier):
         return torch.nn.functional.normalize(vecteur, dim=1)[0].tolist()
 
 
-def chercher_images(texte=None, photo=None, limite=3, *, document=DOCUMENT_DEMO):
+def chercher_images(texte=None, photo=None, limite=3, *, document=DOCUMENT_DEMO, page=None):
     if photo is not None:
         colonne = "embedding_image"
         vecteur = encoder_photo(photo)
@@ -49,7 +49,7 @@ def chercher_images(texte=None, photo=None, limite=3, *, document=DOCUMENT_DEMO)
 
     if stockage() == "qdrant":
         from stockage_qdrant import rechercher
-        return rechercher(vecteur, document=document, images=True, photo=photo is not None, limite=limite)
+        return rechercher(vecteur, document=document, images=True, photo=photo is not None, limite=limite, page=page)
 
     requete = f"""
         SELECT document, page, fichier, description,
@@ -59,16 +59,22 @@ def chercher_images(texte=None, photo=None, limite=3, *, document=DOCUMENT_DEMO)
         ORDER BY distance, fichier
         LIMIT %s
     """
-    vecteur_json = json.dumps(vecteur)
+    params = [json.dumps(vecteur), document]
+    if page is not None:
+        requete = requete.replace("WHERE document = %s", "WHERE document = %s AND page = %s")
+        params.append(page)
+    params.append(limite)
 
     try:
         with psycopg.connect(URL, connect_timeout=5) as base:
             return base.execute(
-                requete, (vecteur_json, document, limite)
+                requete, tuple(params)
             ).fetchall()
     except psycopg.errors.ConnectionTimeout:
         requete_psql = requete.replace("%s", ":'vecteur'", 1)
         requete_psql = requete_psql.replace("%s", ":'document'", 1)
+        if page is not None:
+            requete_psql = requete_psql.replace("%s", ":'page'", 1)
         requete_psql = requete_psql.replace("%s", ":'limite'", 1)
 
         sql = f"""
@@ -90,8 +96,9 @@ def chercher_images(texte=None, photo=None, limite=3, *, document=DOCUMENT_DEMO)
                 "exec", "-T", "postgres",
                 "psql", "-XAtq", "-U", "maintidoc", "-d", "maintidoc",
                 "-v", "ON_ERROR_STOP=1",
-                "-v", f"vecteur={vecteur_json}",
+                "-v", f"vecteur={params[0]}",
                 "-v", f"document={document}",
+                "-v", f"page={page}",
                 "-v", f"limite={limite}",
             ],
             input=sql,

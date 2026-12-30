@@ -81,8 +81,10 @@ def enregistrer_document(document, version, extraits, vecteurs, figures, descrip
         client.delete(collection(nom), points_selector=models.FilterSelector(filter=filtre), wait=True)
 
 
-def rechercher(vecteur, *, document, images=False, photo=False, limite=3, tableaux=False):
+def rechercher(vecteur, *, document, images=False, photo=False, limite=3, tableaux=False, page=None):
     filtre = filtre_document(document)
+    if page is not None:
+        filtre.must.append(models.FieldCondition(key="page", match=models.MatchValue(value=page)))
     if tableaux:
         filtre.must.append(models.FieldCondition(key="type", match=models.MatchValue(value="tableau")))
     client = client_qdrant()

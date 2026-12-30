@@ -114,3 +114,19 @@ Deux appels HTTP réels à `/ask`, avec Qdrant et le manuel `manuel-maintenance-
 Les premiers essais automatiques de cette session sélectionnaient par erreur le nom non versionné du manuel. Leurs réponses sans source ne permettent pas d’évaluer le document indexé. Le test corrigé sélectionne le document effectivement renvoyé par `/documents`.
 
 Le rapport complet est conservé localement dans `resultats/verification-tableaux-document-indexe-2026-12-30.json`. Quatre vérifications ciblées exécutées dans Docker couvrent le titre absent, le titre explicite, le respect de la page et l’exclusion des demandes de sommaire. La suite pytest complète reste non vérifiée dans cette session à cause des lectures de dépendances bloquées par iCloud. La portée de validation reste limitée à ce manuel et à ces questions.
+
+## Recherche d’une illustration par page PDF
+
+Pour une demande simple comme « Décris la figure de la page PDF 1 », la recherche
+filtre les images par document autorisé et par page avant le classement. Elle
+restitue la première description disponible dans sa langue d’indexation. Cette
+description automatique reste à vérifier dans le PDF. La recherche ne confirme
+ni le numéro d’une figure ni la présence de toutes les illustrations du PDF.
+
+Quatre tests unitaires ont réussi dans Docker, avec une simulation pour SQL.
+Trois appels à `/ask` avec Qdrant sur le même manuel Goulds ont donné les
+résultats suivants.
+
+- Page 1 — une citation image et sa description automatique en anglais.
+- Page 2 — une demande de précision sans citation, faute d’image indexée.
+- Page 7 — la question sur les colonnes conserve sa citation de tableau.

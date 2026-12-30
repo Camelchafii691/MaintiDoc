@@ -11,6 +11,7 @@ from autorisations import authentifier
 from client_mcp import consulter
 from configuration import modele_chat
 from recherche_multimodale import rechercher
+from recherche_images import chercher_images
 from schemas import Citation, GenerationDocumentaire, ReponseDocumentaire
 from vision import analyser_photo
 from workflow import demarrer
@@ -109,6 +110,36 @@ def repondre_depannage(question, document):
     )
 
 
+def page_illustration(question):
+    texte = normaliser(question)
+    if not re.search(r"\b(?:image|figure|illustration|schema)\b", texte):
+        return None
+    if not re.search(r"\b(?:decris|decrire|presente|montre|repere|trouve|y a[- ]t[- ]il)\b", texte):
+        return None
+    if re.search(r"\b(?:tableaux?|tickets?|historique|brouillon|figure\s+\d+)\b", texte):
+        return None
+    if re.search(r"\b\d+\s*(?:et|ou|a|,|-)\s*\d+", texte):
+        return None
+    pages = re.findall(r"\bpage\s+(?:pdf\s+)?(\d{1,6})\b", texte)
+    return int(pages[0]) if len(pages) == 1 and int(pages[0]) > 0 else None
+
+
+def presenter_illustration(question, document, page):
+    images = chercher_images(texte=question, document=document, page=page, limite=3)
+    citations = [Citation(document=nom, page=p, type="image", extrait=description[:6000])
+                 for nom, p, _, description, _ in images
+                 if nom == document and p == page and description]
+    if not citations:
+        return ReponseDocumentaire(
+            reponse=f"Aucune image avec description indexée à la page PDF {page}.",
+            clarification="Vérifie la page dans le PDF ou indique une autre page.",
+            outils=["recherche_documentaire"])
+    return ReponseDocumentaire(
+        reponse=f"Page PDF {page} — description automatique à vérifier dans le manuel.\n\n"
+                + citations[0].extrait.removeprefix("Description automatique à vérifier : "),
+        citations=citations[:1], outils=["recherche_documentaire"])
+
+
 def est_presentation_tableau(question):
     texte = normaliser(question)
     return bool(re.search(r"\b(?:tableaux?|tables?)\b", texte)
@@ -187,6 +218,9 @@ def repondre(question, document, jeton, *, photo=None):
         return repondre_depannage(question, document)
     if photo is None and est_presentation_tableau(question):
         return presenter_tableau(question, document)
+    page = page_illustration(question)
+    if photo is None and page is not None:
+        return presenter_illustration(question, document, page)
     sources, outils = [], []
     brouillon = None
     appels = 0
