@@ -67,3 +67,33 @@ Priorités de correction : retirer les références non pertinentes lors d’une
 abstention, tenir compte du modèle déjà fourni et rejouer le code fictif
 après stabilisation de la machine. Le disque affichait moins de 500 Mio
 disponibles pendant l’essai. La cause du délai dépassé reste inconnue.
+
+## Nouvelle exécution après correction
+
+Les dix questions ont reçu une réponse dans le délai de 240 secondes. Le
+contrôle automatique des dix réponses contre une nouvelle extraction du même
+PDF a terminé sans alerte. Les 37 tests ciblés dans Docker ont réussi.
+
+| Mesure | Premier essai | Nouvel essai |
+|---|---:|---:|
+| Réponses reçues | 9/10 | 10/10 |
+| Réponses documentées conformes avec citation vérifiée | 5/5 | 5/5 |
+| Abstentions sans citation sur les cinq cas sans preuve | 3/5 | 5/5 |
+| Références inutiles sur la question du prix | 8 | 0 |
+
+Le contrôle des codes et des montants porte sur les extraits de texte et
+de tableaux retrouvés. En l’absence du code demandé ou d’un montant associé
+à une devise, la réponse précise les limites des extraits. Ce contrôle ne
+garantit ni que le document complet est muet, ni qu’un montant présent se
+rapporte au bon produit. Pour le voyant, le système demande le comportement
+observé sans redemander le modèle fourni.
+
+Le code fictif a obtenu une abstention en 5,28 secondes au premier nouvel
+essai, puis en 0,28 seconde pendant la série complète. Sur cette série,
+les deux réponses générées sur les pièces ont pris environ 54 et 61 secondes.
+Elles indiquent respectivement les pièces originales (page 3) et le type de
+pompe avec le code d’identification (page 7). Les deux lignes de dépannage
+restent distinctes, et les libellés extraits ne sont pas annoncés comme
+les en-têtes originaux. Aucune invention factuelle relevée sur ces dix cas.
+Cet essai de régression réutilise les questions ayant motivé les corrections.
+Il ne mesure pas un taux d’hallucination généralisable.

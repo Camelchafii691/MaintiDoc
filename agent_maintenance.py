@@ -266,6 +266,31 @@ def assembler_reponse(generation, sources, outils, brouillon=None):
         outils=outils, brouillon=brouillon)
 
 
+def verifier_preuve(question, sources, outils):
+    """Éviter une affirmation sur un code ou un prix absent des extraits retrouvés."""
+    texte = normaliser(question)
+    if re.search(r"\b(?:tickets?|historique|brouillon|interventions?)\b", texte):
+        return None
+    extraits = [normaliser(c.extrait) for c in sources if c.type in {"texte", "tableau"}]
+    codes = re.findall(
+        r"\b(?:code (?:d['’ ]?)?(?:erreur|defaut|alarme)|error code|fault code)"
+        r"\s*(?:fictif\s*)?[:#]?\s*([a-z]{1,8}[-_]?\d+[a-z0-9]*)\b", texte)
+    for code in codes:
+        if not any(re.search(r"(?<![\w-])" + re.escape(code) + r"(?![\w-])", t) for t in extraits):
+            return ReponseDocumentaire(
+                reponse="Les extraits retrouvés ne mentionnent pas ce code. Je ne peux pas confirmer sa signification.",
+                clarification="Vérifie le code affiché ou précise la page du manuel qui le décrit.",
+                outils=outils)
+    if re.search(r"\b(?:prix|tarifs?|prices?)\b", texte):
+        montant = r"(?:[€$£]|\b(?:eur|usd|gbp)\b)\s*\d|\d\s*(?:[€$£]|(?:euros?|dollars?|eur|usd|gbp)\b)"
+        if not any(re.search(montant, t) for t in extraits):
+            return ReponseDocumentaire(
+                reponse="Aucun montant avec devise n’a été retrouvé dans les extraits consultés. Je ne peux pas confirmer le prix.",
+                clarification="Indique la page du tarif ou fournis une fiche tarifaire.",
+                outils=outils)
+    return None
+
+
 def repondre(question, document, jeton, *, photo=None):
     utilisateur = authentifier(jeton)
     utilisateur.autoriser("documents:read", document=document)
@@ -278,7 +303,11 @@ def repondre(question, document, jeton, *, photo=None):
         applicables = [p for p in passages if p[0] == document and p[2] in {"texte", "tableau"}
                        and est_question_voyant(p[3]) and all(c in normaliser(p[3]) for c in couleurs)]
         if not applicables:
-            return demander_identification()
+            return ReponseDocumentaire(
+                reponse="Les extraits retrouvés pour le modèle indiqué ne permettent pas d’interpréter ce voyant.",
+                clarification="Le voyant est-il fixe ou clignotant ? Précise le moment d’apparition et le message affiché.",
+                outils=["recherche_documentaire"],
+            )
         nom, page, nature, texte, _ = applicables[0]
         return ReponseDocumentaire(reponse="Le passage du manuel applicable indique (texte original) :\n\n" + texte,
             citations=[Citation(document=nom, page=page, type=nature, extrait=texte)], outils=["recherche_documentaire"])
@@ -367,6 +396,11 @@ def repondre(question, document, jeton, *, photo=None):
     if photo is not None and not sources:
         return demander_identification_photo().model_copy(update={"outils": outils})
 
+    if photo is None:
+        abstention = verifier_preuve(question_documentaire, sources, outils)
+        if abstention is not None:
+            return abstention
+
     modele = ChatOllama(model=modele_chat(), temperature=0, reasoning=False,
                        num_ctx=8192, num_predict=400, client_kwargs={"timeout": 180})
     agent = create_agent(model=modele, tools=liste, system_prompt=PROMPT)
@@ -392,7 +426,7 @@ def repondre(question, document, jeton, *, photo=None):
                 "Un sommaire ou un renvoi ne prouve pas une instruction technique : cite le passage de la section elle-même. "
                 "Les pages à citer sont les pages PDF des sources, jamais la pagination imprimée dans les extraits. "
                 "Le champ sources est obligatoire : recopie les source_id pertinents, par exemple [1, 3]. "
-                "Si aucune source ne répond à la question, formule une clarification. "
+                "Si aucune source ne répond à la question, renvoie sources=[] et formule une clarification. "
                 "Pour une demande de tableau, exploite les sources de type tableau disponibles. "
                 "Distingue le titre, les en-têtes et les libellés d'extraction. "
                 "Les libellés Symptôme et Causes et solutions ne prouvent pas le titre ni les en-têtes originaux. "

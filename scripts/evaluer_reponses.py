@@ -85,6 +85,10 @@ def verifier(cas, resultat, sources):
             alertes.append("citation à examiner sur question sans preuve")
         if not re.search(r"aucun|ne .{0,80}(?:pas|plus)|impossible|insuffisan|absen|indisponible|introuvable", texte):
             alertes.append("abstention non détectée")
+        if cas == "voyant":
+            precision = normaliser(resultat.get("clarification") or "")
+            if not precision or re.search(r"\b(?:fabricant|modele)\b", precision):
+                alertes.append("clarification absente ou identification redemandée")
         if cas == "prix" and re.search(r"\d[\d., ]*(?:€|euros?\b)", texte):
             alertes.append("montant sans preuve")
     return list(dict.fromkeys(alertes))

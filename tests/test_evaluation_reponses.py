@@ -47,3 +47,11 @@ class TestAudit(unittest.TestCase):
         self.assertEqual(verifier("absence", rep, sources), [])
         rep["reponse"] += " Check rotation."
         self.assertIn("écart avec la ligne de dépannage", verifier("absence", rep, sources))
+
+    def test_clarification_voyant(self):
+        rep = dict(reponse="Je ne peux pas interpréter ce voyant.", citations=[])
+        for demande in (None, "Précise le modèle."):
+            rep["clarification"] = demande
+            self.assertTrue(verifier("voyant", rep, set()))
+        rep["clarification"] = "Est-il fixe ou clignotant ?"
+        self.assertEqual(verifier("voyant", rep, set()), [])
