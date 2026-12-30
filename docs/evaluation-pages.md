@@ -70,3 +70,41 @@ comparer la référence aux champs `rang`, `top1` et `top3`. Les six tests cibl�
 ont réussi dans Docker. Sur l’index Qdrant du manuel Goulds, la recherche
 multimodale a classé en tête les pages 3, 4, 7 et 7 pour e01, e04, e09 et e10.
 Le second manuel a été mesuré hors index, sans import dans le compte de démonstration.
+
+## Test séparé sur Goulds VIC
+
+Le 30 décembre 2026, la recherche du commit `4ed8087` a classé 119 extraits
+de texte et de tableaux provenant du PDF VIC de 32 pages. Sur huit questions,
+la page attendue arrive **3 fois en tête (37,5 %)** et **5 fois parmi les trois
+premières (62,5 %)**. Ces résultats sont identiques avec et sans enrichissement.
+Aucune des huit requêtes n’a reçu de terme anglais supplémentaire.
+
+| Question | Source attendue | Page PDF | Rang | Trois premières pages |
+|---|---|---:|---:|---|
+| v01 | Tableau | 28 | 1 | 28, 8, 7 |
+| v02 | Tableau | 22 | 1 | 22, 21, 6 |
+| v03 | Texte | 22 | 3 | 21, 6, 22 |
+| v04 | Texte | 22 | 1 | 22, 6, 4 |
+| v05 | Texte | 13 | 3 | 4, 23, 13 |
+| v06 | Texte | 29 | 5 | 4, 6, 12 |
+| v07 | Figure | 7 | 4 | 18, 1, 6 |
+| v08 | Figure | 19 | 5 | 6, 18, 8 |
+
+Les trois pages hors des trois premières concernent la commande de pièces de
+rechange et les repères des figures 1 et 14. Le test n’utilise ni les pixels
+des schémas ni le routage des demandes de section. Il ne permet donc pas de
+déduire les réponses de l’application complète. Le score de 8/8 de
+[l’évaluation du reranker](fine-tuning-reranker.md) portait sur des extraits
+présélectionnés. Ici, tous les extraits du manuel sont en concurrence.
+
+Le VIC a été tenu à l’écart du réglage bilingue. Les résultats sur ce seul
+manuel ne suffisent pas à établir un gain généralisable. Conserver ces mesures
+comme référence et utiliser d’autres documents pour les prochains réglages.
+
+### Reproduction du test VIC
+
+Avec les mêmes prérequis que pour les deux premiers manuels, lancer
+`python -m scripts.evaluer_pages --test-final`. Cette option sélectionne
+uniquement le PDF VIC et le lot de test. Le script vérifie leurs empreintes
+avant de décoder les questions. Sans cette option, il reste limité aux deux
+lots de développement. Les neuf tests ciblés ont réussi dans Docker.

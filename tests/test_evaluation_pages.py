@@ -41,3 +41,35 @@ class TestVocabulaire(unittest.TestCase):
         self.assertEqual(prioriser_termes("autoamorçante", passages), passages[::-1])
         self.assertEqual(classer_pages([p[1:4] for p in passages], [[1, 0], [1, 1]], [1, 0],
                                       requete="autoamorçante"), [4, 3])
+
+
+class TestLotFinal(unittest.TestCase):
+    def test_refus_avant_lecture(self):
+        from pathlib import Path
+        from scripts.evaluer_pages import lire_lot, VIC_PDF
+        with self.assertRaisesRegex(ValueError, "--test-final"):
+            lire_lot(Path("test.jsonl"), VIC_PDF)
+        with self.assertRaisesRegex(ValueError, "manuel VIC"):
+            lire_lot(Path("test.jsonl"), "autre", test_final=True)
+        with self.assertRaisesRegex(ValueError, "manuel VIC"):
+            lire_lot(Path("train.jsonl"), VIC_PDF, test_final=True)
+
+    def test_lot_modifie_refuse_avant_decodage(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from scripts.evaluer_pages import lire_lot, VIC_PDF
+        with TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "test.jsonl"
+            chemin.write_bytes(b"invalid")
+            with self.assertRaisesRegex(ValueError, "Empreinte"):
+                lire_lot(chemin, VIC_PDF, test_final=True)
+
+    def test_lecture_pilote_par_defaut(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from scripts.evaluer_pages import lire_lot
+        with TemporaryDirectory() as dossier:
+            for nom in ("train", "validation"):
+                chemin = Path(dossier) / (nom + ".jsonl")
+                chemin.write_text('{"id": 1}\n')
+                self.assertEqual(lire_lot(chemin, "autre"), [{"id": 1}])

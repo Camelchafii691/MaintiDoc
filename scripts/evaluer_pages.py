@@ -1,4 +1,5 @@
-"""Mesurer le rang des pages annotées sur deux manuels, sans écrire dans l’index."""
+"""Mesurer le rang des pages annotées sur les manuels pilotes, sans écrire dans l’index."""
+import argparse
 import hashlib
 import json
 import math
@@ -21,16 +22,34 @@ def classer_pages(extraits, vecteurs, question, *, requete=None):
     return list(dict.fromkeys(p[1] for p in passages))
 
 
-def evaluer(pdf, fichier):
+# Empreintes du pilote VIC, distinct du classement sur candidats présélectionnés.
+VIC_PDF = "480ae6a59faff46c6ab53be92fc80ae900c834bcb160d0a9ab3de79f72fe2e77"
+VIC_LOT = "d9756b745813a504946a0948963360f950fbd456fd28f512131989d110d8b4f1"
+
+
+def lire_lot(fichier, empreinte, *, test_final=False):
+    if test_final:
+        if fichier.stem != "test" or empreinte != VIC_PDF:
+            raise ValueError("Le test final exige le manuel VIC du pilote")
+    elif fichier.stem not in ("train", "validation"):
+        raise ValueError("Le lot de test exige --test-final")
+    contenu = fichier.read_bytes()
+    if test_final and hashlib.sha256(contenu).hexdigest() != VIC_LOT:
+        raise ValueError("Empreinte du lot VIC incorrecte")
+    lignes = [json.loads(ligne) for ligne in contenu.splitlines() if ligne.strip()]
+    if not lignes:
+        raise ValueError("Lot pilote vide")
+    return lignes
+
+
+def evaluer(pdf, fichier, *, test_final=False):
     from indexer_document import preparer_extraits
     from lecture_document import lire_document
     from vectorisation import encoder_textes
     from pertinence import enrichir_requete
 
-    questions = [json.loads(ligne) for ligne in fichier.read_text().splitlines() if ligne.strip()]
     empreinte = hashlib.sha256(pdf.read_bytes()).hexdigest()
-    if not questions or fichier.stem not in ("train", "validation"):
-        raise ValueError("Lot pilote absent ou non autorisé")
+    questions = lire_lot(fichier, empreinte, test_final=test_final)
     for q in questions:
         if q["split"] != fichier.stem or q["verified"] is not True or not q["verification"]["approved"]:
             raise ValueError("Annotation non vérifiée")
@@ -66,7 +85,13 @@ def evaluer(pdf, fichier):
 if __name__ == "__main__":
     from configuration import modele_embedding
     dossier = Path("resultats/datasets/reranker-v1")
-    for lot, chemin in [("train", "documents/manuel-maintenance-Goulds-e-HM.pdf"),
-                        ("validation", "documents/compresseurs/california-air-tools-2010a-2024-08.pdf")]:
-        resultat = evaluer(Path(chemin), dossier / f"{lot}.jsonl")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--test-final", action="store_true", help="Évaluer uniquement le lot VIC figé")
+    args = parser.parse_args()
+    lots = [("train", "documents/manuel-maintenance-Goulds-e-HM.pdf"),
+                        ("validation", "documents/compresseurs/california-air-tools-2010a-2024-08.pdf")]
+    if args.test_final:
+        lots = [("test", "documents/pompes/goulds-vic-iomgwvicr01.pdf")]
+    for lot, chemin in lots:
+        resultat = evaluer(Path(chemin), dossier / f"{lot}.jsonl", test_final=args.test_final)
         print(json.dumps(dict(modele=modele_embedding(), **resultat)), flush=True)
