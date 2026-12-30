@@ -4,6 +4,18 @@ Assistant documentaire multimodal pour les techniciens de maintenance : PDF, tab
 
 Le socle de la première partie est conservé : LlamaIndex/PyMuPDF, Nomic via Ollama, PGVector, OpenCLIP, descriptions Moondream, Qwen et LangChain. Les étapes suivantes l’étendent dans une seule application.
 
+## Présenter MaintiDoc en cinq minutes
+
+Sur un poste déjà configuré, suivre le [guide de démonstration](docs/demonstration.md)
+puis ouvrir la [fiche à garder sous les yeux](docs/fiche-demo.md).
+La démonstration utilise le manuel Goulds e-HM déjà indexé et le service de maintenance simulé.
+Une nouvelle installation demande aussi les modèles, le PDF autorisé et une identité locale.
+
+| Question | Résultat mesuré | Limite |
+|---|---|---|
+| Les réponses sont-elles justifiées ? | [5 réponses sourcées et 5 abstentions sans citation](docs/evaluation-reponses.md) sur 10 questions e-HM après correction | Ces questions ont servi à corriger le système. |
+| Retrouve-t-on la bonne page sur un autre manuel ? | [3/8 au premier rang et 5/8 parmi les trois premières](docs/evaluation-pages.md) sur Goulds VIC | Évaluation du texte et des tableaux sur un seul manuel tenu à part. |
+
 ## Premier lot de manuels de maintenance
 
 Le dossier [corpus](corpus/README.md) décrit cinq manuels de pompes et cinq de compresseurs : fabricant, modèle, version, provenance, empreinte SHA256 et pages de contrôle. Les PDF tiers sont conservés localement sous `documents/pompes/` et `documents/compresseurs/`, sans être publiés sur GitHub.
@@ -108,7 +120,7 @@ Démarrer Docker Desktop avant les commandes. Les anciennes installations dépla
 
 ## Démonstration complète
 
-1. Importer et indexer `documents/manuel-maintenance-Goulds-e-HM.pdf`.
+1. Sélectionner la version e-HM déjà indexée. Pour une première utilisation, importer et indexer `documents/manuel-maintenance-Goulds-e-HM.pdf` avec les autorisations nécessaires.
 2. Demander : « Selon la section Spare parts, quelles pièces faut-il utiliser ? » Vérifier la référence à la page 3 du fichier PDF.
 3. Joindre une photographie et demander les références pertinentes. Une ressemblance visuelle ne prouve ni le modèle ni le diagnostic ; l’assistant peut demander une clarification.
 4. Consulter l’historique de `POMPE-01`, puis préparer un brouillon via le formulaire ou demander explicitement à l’agent de le préparer.
