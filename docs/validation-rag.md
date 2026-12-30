@@ -119,7 +119,7 @@ Le rapport complet est conservé localement dans `resultats/verification-tableau
 
 Pour une demande simple comme « Décris la figure de la page PDF 1 », la recherche
 filtre les images par document autorisé et par page avant le classement. Elle
-restitue la première description disponible dans sa langue d’indexation. Cette
+présente la première description disponible en français et garde le texte indexé dans la citation. Cette
 description automatique reste à vérifier dans le PDF. La recherche ne confirme
 ni le numéro d’une figure ni la présence de toutes les illustrations du PDF.
 
@@ -127,6 +127,23 @@ Quatre tests unitaires ont réussi dans Docker, avec une simulation pour SQL.
 Trois appels à `/ask` avec Qdrant sur le même manuel Goulds ont donné les
 résultats suivants.
 
-- Page 1 — une citation image et sa description automatique en anglais.
+- Page 1 — une réponse en français et une citation image en anglais.
 - Page 2 — une demande de précision sans citation, faute d’image indexée.
 - Page 7 — la question sur les colonnes conserve sa citation de tableau.
+
+### Traduction et comparaison avec une photo
+
+Le modèle de conversation local traduit la description déjà indexée. La réponse
+indique que cette description automatique reste à vérifier. Si la traduction
+expire, est vide ou est signalée comme tronquée, le texte original est affiché
+avec un avertissement.
+
+Les six tests de `tests/test_figures.py` ont réussi dans Docker. Sur le manuel
+Goulds, la réponse de la page 1 utilise « pompes à jet » et « buse ». La citation
+conserve la description anglaise. Cette vérification porte sur le vocabulaire
+de la traduction et ne valide pas les détails techniques de l'image.
+
+Deux requêtes avec le JPEG extrait de la page 1 ont testé la comparaison.
+Sans modèle identifié, l’API demande une précision sans citer le manuel.
+Avec la mention Goulds e-HM, elle cite l’image de la page 1. Cet essai de
+correspondance exacte reste à compléter avec une photo de terrain indépendante.
