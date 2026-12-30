@@ -64,3 +64,32 @@ class TestFigures(unittest.TestCase):
         self.assertIn("Traduction indisponible", rep.reponse)
         self.assertIn("Two pumps", rep.reponse)
         self.assertEqual(rep.citations[0].extrait, "Two pumps")
+
+    @patch.object(agent, "authentifier")
+    @patch.object(agent, "analyser_photo", return_value="One pump. Additional details.")
+    @patch.object(agent, "chercher_images")
+    @patch.object(agent, "traduire_illustration", side_effect=["Une pompe", "Deux pompes"])
+    def test_comparaison_ciblee(self, traduire, chercher, analyser, authentifier):
+        chercher.return_value = [("e-HM.pdf", 1, "a", "Two pumps", 0.25)]
+        rep = agent.repondre("Compare la photo Goulds e-HM au manuel", "e-HM.pdf", "test", photo=b"jpg")
+        authentifier.return_value.autoriser.assert_called_once_with("documents:read", document="e-HM.pdf")
+        self.assertEqual(traduire.call_args_list[0].args, ("One pump.",))
+        self.assertEqual(chercher.call_args.kwargs["photo"].read(), b"jpg")
+        self.assertEqual(chercher.call_args.kwargs["limite"], 1)
+        self.assertIn("Une pompe", rep.reponse)
+        self.assertIn("Deux pompes", rep.reponse)
+        self.assertEqual([(c.page, c.type, c.extrait) for c in rep.citations], [(1, "image", "Two pumps")])
+
+    @patch.object(agent, "analyser_photo", return_value="One pump. Additional details.")
+    @patch.object(agent, "chercher_images")
+    def test_comparaison_sans_source_autorisee(self, chercher, analyser):
+        for images_trouvees in ([], [("autre.pdf", 1, "a", "privé", 0)]):
+            chercher.return_value = images_trouvees
+            rep = agent.comparer_photo(b"jpg", "m.pdf")
+            self.assertFalse(rep.citations)
+            self.assertTrue(rep.clarification)
+            self.assertNotIn("privé", rep.reponse)
+
+    def test_comparaison_ne_detourne_pas_une_demande_precise(self):
+        for fin in ("page PDF 4", "figure 2", "section Spare parts", "et prépare un ticket"):
+            self.assertFalse(agent.demande_comparaison_photo("Compare la photo au manuel " + fin))

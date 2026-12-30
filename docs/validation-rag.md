@@ -147,3 +147,30 @@ Deux requêtes avec le JPEG extrait de la page 1 ont testé la comparaison.
 Sans modèle identifié, l’API demande une précision sans citer le manuel.
 Avec la mention Goulds e-HM, elle cite l’image de la page 1. Cet essai de
 correspondance exacte reste à compléter avec une photo de terrain indépendante.
+
+### Comparaison avec une photo de catalogue distincte
+
+La [fiche PumpCatalog du Goulds e-HM 3HM06N11T6PBQE](https://pumpcatalog.com/goulds/e-hm-multi-stage-pump-series/3hm06n11t6pbqe)
+illustre une pompe bleue et argentée. La page 1 du PDF Goulds en montre deux
+en noir et blanc. Pour ce test local, le WebP a été converti en PNG temporaire.
+Aucune photo de catalogue n’est ajoutée au dépôt.
+
+Pour reproduire le test dans MaintiDoc, sélectionner le manuel Goulds e-HM,
+joindre la photo et demander « Compare la photo de cette pompe Goulds e-HM à
+l’image du manuel la plus proche. Cite la page PDF sans conclure sur son fonctionnement. »
+
+Avant correction, la réponse répétait la question et citait huit extraits.
+Pour les comparaisons simples, MaintiDoc cherche maintenant l’image la plus
+proche par similarité visuelle dans le document autorisé. Il affiche séparément
+un aperçu de chaque description et garde le texte indexé dans la citation.
+Les demandes qui précisent une page ou une section conservent le parcours général.
+
+Cette vérification de la recherche ne mesure ni la fiabilité du modèle visuel
+sur des photos de terrain ni la compatibilité des équipements. La meilleure
+correspondance dans un manuel peut rester très différente de la photo fournie.
+
+Les neuf tests ciblés de `tests/test_figures.py` ont réussi. Lors des deux
+appels à l’API locale, le modèle inconnu a entraîné une demande de précision
+sans citation. Avec la série e-HM indiquée, les deux aperçus en français ont
+distingué la pompe bleue des deux pompes du manuel avec une seule citation
+de type image, page PDF 1.

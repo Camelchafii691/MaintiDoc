@@ -155,6 +155,46 @@ def traduire_illustration(description):
     return None
 
 
+def demande_comparaison_photo(question):
+    texte = normaliser(question)
+    return bool(re.search(r"\b(?:compare|comparer|comparaison)\b", texte)
+                and re.search(r"\b(?:photo|image)\b", texte)
+                and re.search(r"\b(?:manuel|pdf|document)\b", texte)
+                and not re.search(r"\b(?:tickets?|historique|brouillon|section|tableaux?|"
+                                  r"(?:page|figure)\s+(?:pdf\s+)?\d+)\b", texte))
+
+
+def description_affichee(description):
+    original = description.removeprefix("Description automatique à vérifier : ")
+    return traduire_illustration(original) or ("Traduction indisponible. Description originale ci-dessous.\n\n" + original)
+
+
+def apercu_visuel(description):
+    texte = description.removeprefix("Description automatique à vérifier : ").strip()
+    premiere = re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ö])", texte, maxsplit=1)[0]
+    return description_affichee(premiere)
+
+
+def comparer_photo(photo, document):
+    observation = analyser_photo(photo)
+    images = chercher_images(photo=BytesIO(photo), document=document, limite=1)
+    outils = ["analyse_photo", "recherche_documentaire"]
+    if not images or images[0][0] != document or not images[0][3]:
+        return ReponseDocumentaire(
+            reponse="Aucune illustration indexée exploitable pour cette comparaison.",
+            clarification="Vérifie que le manuel sélectionné contient des images indexées.",
+            outils=outils)
+    nom, page, _, description, _ = images[0]
+    citation = Citation(document=nom, page=page, type="image", extrait=description[:6000])
+    return ReponseDocumentaire(
+        reponse=("Aperçus automatiques à vérifier.\n\n"
+                 f"**Photo fournie** — {apercu_visuel(observation)}\n\n"
+                 f"**Image du manuel la plus proche, page PDF {page}** — "
+                 f"{apercu_visuel(citation.extrait)}\n\n"
+                 "La ressemblance ne confirme ni le modèle ni le fonctionnement de l’équipement."),
+        citations=[citation], outils=outils)
+
+
 def presenter_illustration(question, document, page):
     images = chercher_images(texte=question, document=document, page=page, limite=3)
     citations = [Citation(document=nom, page=p, type="image", extrait=description[:6000])
@@ -165,9 +205,7 @@ def presenter_illustration(question, document, page):
             reponse=f"Aucune image avec description indexée à la page PDF {page}.",
             clarification="Vérifie la page dans le PDF ou indique une autre page.",
             outils=["recherche_documentaire"])
-    original = citations[0].extrait.removeprefix("Description automatique à vérifier : ")
-    traduction = traduire_illustration(original)
-    texte = traduction or ("Traduction indisponible. Description originale ci-dessous.\n\n" + original)
+    texte = description_affichee(citations[0].extrait)
     return ReponseDocumentaire(
         reponse=f"Page PDF {page} — description automatique à vérifier dans le manuel.\n\n{texte}",
         citations=citations[:1], outils=["recherche_documentaire"])
@@ -249,6 +287,8 @@ def repondre(question, document, jeton, *, photo=None):
         return demander_identification_photo()
     if est_demande_depannage(question):
         return repondre_depannage(question, document)
+    if photo is not None and demande_comparaison_photo(question):
+        return comparer_photo(photo, document)
     if photo is None and est_presentation_tableau(question):
         return presenter_tableau(question, document)
     page = page_illustration(question)
