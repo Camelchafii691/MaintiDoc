@@ -4,7 +4,7 @@ from recherche import chercher_passages
 from recherche_images import chercher_images
 from reranker import reclasser_passages
 from depannage import categorie_symptome, est_demande_depannage, lignes_correspondantes
-from pertinence import est_sommaire, intitules_section, selectionner_section
+from pertinence import est_sommaire, intitules_section, selectionner_section, numero_figure
 
 
 def fusionner(listes, limite=10):
@@ -26,12 +26,15 @@ def rechercher(question, document, *, photo=None, limite=8):
         return lignes_correspondantes(question, textes, document)[:limite]
     textes = chercher_passages(question, limite=20, document=document)
     intitules = intitules_section(question)
-    if intitules:
+    numero = numero_figure(question)
+    if numero:
+        textes.extend(chercher_passages(f"Figure {numero}", limite=40, document=document))
+    if intitules or numero:
         # Une requête ciblée retrouve la section même si la question complète
         # a privilégié des tableaux ou des paragraphes voisins.
         for titre in intitules[:1]:
             textes.extend(chercher_passages(titre, limite=20, document=document))
-        textes = selectionner_section(question, textes)
+        textes = selectionner_section(question, [p for p in textes if p[0] == document])
     if not re.search(r"sommaire|table of contents|plan du document", question, re.IGNORECASE):
         # Un renvoi de sommaire n'est pas la section technique qu'il annonce.
         textes = [p for p in textes if not est_sommaire(p[3])]
@@ -49,7 +52,7 @@ def rechercher(question, document, *, photo=None, limite=8):
             passage for passage in textes
             if passage[2] == "tableau"
         ]
-        if not tableaux:
+        if not tableaux and not (numero or intitules):
             tableaux = [p for p in chercher_passages(
                 question, limite=limite, document=document, tableaux=True
             ) if p[2] == "tableau"]
@@ -58,7 +61,7 @@ def rechercher(question, document, *, photo=None, limite=8):
             for passage in tableaux
         }.values())
         return reclasser_passages(question, uniques, limite=limite)
-    if intitules:
+    if intitules or numero:
         # Les descriptions automatiques ne justifient pas une section technique.
         uniques = list({tuple(p[:4]): p for p in textes}.values())
         return reclasser_passages(question, uniques, limite=limite)

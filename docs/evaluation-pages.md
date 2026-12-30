@@ -108,3 +108,30 @@ Avec les mêmes prérequis que pour les deux premiers manuels, lancer
 uniquement le PDF VIC et le lot de test. Le script vérifie leurs empreintes
 avant de décoder les questions. Sans cette option, il reste limité aux deux
 lots de développement. Les neuf tests ciblés ont réussi dans Docker.
+
+## Vérification ciblée des références hors VIC
+
+La recherche multimodale peut lancer une seconde requête sur le numéro de
+figure ou sur la commande de pièces. Elle filtre les extraits sur le document
+autorisé et le sujet initial, y compris après une reformulation. Un numéro de
+figure peut apparaître dans une légende ou un renvoi. Sa présence ne prouve
+pas le sens d’un repère graphique. Si les passages récupérés ne mentionnent pas
+la figure demandée, cette recherche ne renvoie aucun extrait.
+
+Essais sur les PDF locaux avec les vecteurs BGE-M3 classés en mémoire.
+
+| Manuel | Demande | Pages PDF retrouvées |
+|---|---|---|
+| Goulds 3657/3757 | Figure 6 | 13, 21, 4, confirmées dans les trois versions linguistiques |
+| Goulds 3657/3757 | Figure 60 | Aucun extrait |
+| Goulds e-HM | Informations de commande des pièces | 7 |
+| Goulds e-HM | Rubrique Spare parts | 3 |
+| California Air Tools 2010A | Informations de commande des pièces | 3 |
+
+Le manuel 3657/3757, sans affectation dans le catalogue, a servi au développement.
+Il convient de l’écarter des futurs tests indépendants. Le lot VIC n’a pas été
+réutilisé pour ajuster ce changement. Sur l’index Qdrant e-HM, les deux recherches
+de pièces et la demande de figure 60 ont donné les mêmes résultats attendus.
+Ces contrôles portent sur la sélection des extraits, sans évaluer la réponse générée.
+Les 24 tests de `test_references.py`, `test_figures.py` et `test_evaluation_pages.py`
+ont réussi dans Docker.

@@ -9,6 +9,33 @@ def est_sommaire(texte):
             or len(re.findall(r"\.{5,}\s*\d+", texte)) >= 2)
 
 
+FIGURE = re.compile(r"\b(?:fig(?:ure)?\.?|schema)\s*(?:n[°ºo]\s*)?(\d+(?:[.-]\d+)*[a-z]?)\b")
+PIECES = r"\b(?:pieces? (?:de rechange|detachees?|d.origine)|(?:spare|replacement) parts?)\b"
+
+
+def numero_figure(question):
+    texte = normaliser(question)
+    if re.search(r"sommaire|table of contents|plan du document", texte):
+        return None
+    numeros = FIGURE.findall(texte)
+    if len(numeros) != 1 or re.search(r"\d\s*(?:et|a|and|to|,)\s*\d", texte):
+        return None
+    return numeros[0]
+
+
+def demande_commande(question):
+    texte = normaliser(question)
+    return bool(re.search(PIECES, texte) and re.search(
+        r"\b(?:commander|commande|order|ordering|requesting)\b", texte))
+
+
+def correspond_commande(contenu):
+    texte = re.sub(r"-\s+", "", normaliser(contenu))
+    return bool(re.search(r"\b(?:part numbers?|parts list|numero de piece|reference des pieces)\b", texte)
+                or (re.search(PIECES, texte) and re.search(
+                    r"\b(?:order|ordering|requesting|commander|commande)\b", texte)))
+
+
 def intitules_section(question):
     t = normaliser(question)
     match = re.search(r'\b(?:section|rubrique|chapitre)\s+[«"\']?([^,?;:\n»"\']+)', t)
@@ -18,8 +45,10 @@ def intitules_section(question):
         if titre:
             intitules.append(titre)
     # Le même sujet peut être demandé en français pour un manuel anglais.
-    if re.search(r'spare parts|pieces (?:de rechange|detachees|d.origine)', t):
-        intitules.extend(['spare parts', 'pieces de rechange', 'pieces detachees'])
+    if demande_commande(question):
+        intitules.append("ordering spare parts")
+    if re.search(PIECES, t):
+        intitules.extend(['spare parts', 'pieces de rechange', 'pieces detachees', 'replacement parts'])
     return list(dict.fromkeys(intitules))
 
 
@@ -29,6 +58,13 @@ def correspond_section(contenu, intitules):
 
 
 def selectionner_section(question, passages):
+    numero = numero_figure(question)
+    if numero:
+        passages = [p for p in passages if p[2] in {"texte", "tableau"}
+                    and not est_sommaire(p[3]) and numero in FIGURE.findall(normaliser(p[3]))]
+    if demande_commande(question):
+        return [p for p in passages if p[2] in {"texte", "tableau"}
+                and not est_sommaire(p[3]) and correspond_commande(p[3])]
     intitules = intitules_section(question)
     if not intitules:
         return passages

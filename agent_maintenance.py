@@ -18,7 +18,7 @@ from schemas import Citation, GenerationDocumentaire, ReponseDocumentaire
 from vision import analyser_photo
 from workflow import demarrer
 from depannage import est_demande_depannage, lignes_correspondantes, lire_ligne, normaliser
-from pertinence import selectionner_section
+from pertinence import selectionner_section, numero_figure
 
 PROMPT = """Tu es MaintiDoc, assistant de maintenance. Réponds directement en français en 80 mots maximum.
 Consulte les sources déjà recherchées et complète avec les outils si nécessaire. Cherche en anglais pour un manuel anglais.
@@ -114,6 +114,8 @@ def repondre_depannage(question, document):
 
 def page_illustration(question):
     texte = normaliser(question)
+    if numero_figure(question):
+        return None
     if not re.search(r"\b(?:image|figure|illustration|schema)\b", texte):
         return None
     if not re.search(r"\b(?:decris|decrire|presente|montre|repere|trouve|y a[- ]t[- ]il)\b", texte):
@@ -395,6 +397,7 @@ def repondre(question, document, jeton, *, photo=None):
                 "Distingue le titre, les en-têtes et les libellés d'extraction. "
                 "Les libellés Symptôme et Causes et solutions ne prouvent pas le titre ni les en-têtes originaux. "
                 "Si aucun titre explicite n'est visible, indique titre absent de l'extrait. "
+                "Un renvoi à une figure ne prouve pas son contenu. Sans légende explicite reliant le repère à la pièce, demande une précision. "
                 "Une observation visuelle ne prouve jamais le bon état ou le fonctionnement de la machine. "
                 "Ne cite que les passages applicables qui soutiennent effectivement la réponse. "
                 "N'affirme jamais qu'un brouillon est un ticket créé. Réponds dans le schéma JSON demandé.")},
