@@ -109,6 +109,43 @@ def repondre_depannage(question, document):
     )
 
 
+def est_presentation_tableau(question):
+    texte = normaliser(question)
+    return bool(re.search(r"\b(?:tableaux?|tables?)\b", texte)
+                and re.search(r"\b(?:titre|colonnes?|en.tetes?|presente|decris|describe|headers?|columns?)\b", texte)
+                and not re.search(r"sommaire|table of contents|plan du document", texte))
+
+
+def presenter_tableau(question, document):
+    passages = [p for p in rechercher(question, document) if p[0] == document and p[2] == "tableau"]
+    page_demandee = re.search(r"\bpage\s+(\d+)\b", normaliser(question))
+    if page_demandee:
+        passages = [p for p in passages if p[1] == int(page_demandee[1])]
+    if not passages:
+        return ReponseDocumentaire(
+            reponse="Aucun extrait de tableau correspondant à cette demande n’a été retrouvé.",
+            clarification="Précise la page ou le sujet du tableau.", outils=["recherche_documentaire"])
+    nom, page, nature, contenu, _ = passages[0]
+    titre = re.search(r"\bTable(?:au)?\s+\d+[a-z]?\s*[:.]\s*[^\n]+", contenu, re.IGNORECASE)
+    lignes = contenu.splitlines()
+    entetes = next((l for l in lignes if l.startswith("En-têtes externes :")), None)
+    if entetes:
+        colonnes = entetes
+    elif contenu.startswith("Symptôme :"):
+        colonnes = ("Libellés visibles dans l’extrait : Symptôme ; Causes et solutions. "
+                    "Les en-têtes originaux du PDF ne sont pas conservés dans cet extrait.")
+    else:
+        premiere_ligne = next((l for l in lignes if " | " in l and not l.startswith("Contexte :")), None)
+        colonnes = ("Première ligne de cellules extraite : " + premiere_ligne
+                    if premiere_ligne else "En-têtes non identifiables dans l’extrait.")
+    reponse = (f"Document : {nom}\nPage PDF : {page}\n"
+               + ("Titre explicite : " + titre[0] if titre else "Titre absent de l’extrait.")
+               + "\n" + colonnes)
+    return ReponseDocumentaire(reponse=reponse,
+        citations=[Citation(document=nom, page=page, type=nature, extrait=contenu)],
+        outils=["recherche_documentaire"])
+
+
 def assembler_reponse(generation, sources, outils, brouillon=None):
     ids = list(dict.fromkeys(generation.sources))
     if any(i < 1 or i > len(sources) for i in ids):
@@ -148,6 +185,8 @@ def repondre(question, document, jeton, *, photo=None):
         return demander_identification_photo()
     if est_demande_depannage(question):
         return repondre_depannage(question, document)
+    if photo is None and est_presentation_tableau(question):
+        return presenter_tableau(question, document)
     sources, outils = [], []
     brouillon = None
     appels = 0

@@ -102,3 +102,15 @@ La vérification couvre un manuel, ses tableaux reconnus et ces quatre questions
 Le routage du dépannage reste limité aux quatre familles testées du manuel Goulds. Les cellules fusionnées ou symptômes insuffisamment déterminés demandent des contrôles spécifiques sur de nouveaux corpus. Les anciens index PGVector doivent être réindexés pour recevoir le nouveau format ; le contrôle réel de cette session porte sur Qdrant.
 
 Aucun commit n'a été créé pendant cette correction. Le statut global du rapport reste **validation partielle**, avec les contrôles ciblés désormais réussis et les preuves de page 3 conservées.
+
+## Vérification complémentaire du 30 décembre 2026
+
+Le commit `a237312` a ajouté la priorité aux tableaux et des consignes sur les titres. Une restitution directe des demandes de présentation de tableaux complète maintenant ce traitement. Elle distingue un titre explicitement présent, les cellules extraites et les libellés ajoutés pendant l’extraction. La page explicitement demandée est respectée. Les autres questions documentaires conservent le parcours agentique.
+
+La recherche peut interroger le stockage avec un filtre de type `tableau` lorsqu’aucun tableau ne figure parmi les premiers candidats. Ce filtre conserve le document autorisé, pour Qdrant et PGVector.
+
+Deux appels HTTP réels à `/ask`, avec Qdrant et le manuel `manuel-maintenance-Goulds-e-HM-518bcc3e0f1b.pdf`, ont réussi. La demande générale de présentation et la demande ciblée sur la page 7 renvoient chacune une citation de tableau à la page PDF 7. Elles indiquent « Titre absent de l’extrait » et présentent « Symptôme » et « Causes et solutions » comme des libellés. Les en-têtes originaux ne sont pas annoncés comme vérifiés.
+
+Les premiers essais automatiques de cette session sélectionnaient par erreur le nom non versionné du manuel. Leurs réponses sans source ne permettent pas d’évaluer le document indexé. Le test corrigé sélectionne le document effectivement renvoyé par `/documents`.
+
+Le rapport complet est conservé localement dans `resultats/verification-tableaux-document-indexe-2026-12-30.json`. Quatre vérifications ciblées exécutées dans Docker couvrent le titre absent, le titre explicite, le respect de la page et l’exclusion des demandes de sommaire. La suite pytest complète reste non vérifiée dans cette session à cause des lectures de dépendances bloquées par iCloud. La portée de validation reste limitée à ce manuel et à ces questions.

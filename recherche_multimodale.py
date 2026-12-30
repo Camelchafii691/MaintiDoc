@@ -49,6 +49,10 @@ def rechercher(question, document, *, photo=None, limite=8):
             passage for passage in textes
             if passage[2] == "tableau"
         ]
+        if not tableaux:
+            tableaux = [p for p in chercher_passages(
+                question, limite=limite, document=document, tableaux=True
+            ) if p[2] == "tableau"]
         uniques = list({
             tuple(passage[:4]): passage
             for passage in tableaux

@@ -77,6 +77,44 @@ def test_recherche_pieces_exclut_pression_mieux_classee(monkeypatch):
     assert 'spare parts' in requetes
 
 
+def test_presentation_tableau_ne_confond_pas_libelle_et_titre(identites, monkeypatch):
+    import agent_maintenance as a
+    ligne = ('manuel.pdf', 7, 'tableau', 'Symptôme : débit réduit.\nCauses et solutions : exemple.', .1)
+    monkeypatch.setattr(a, 'rechercher', lambda *args, **kwargs: [ligne])
+    result = a.repondre('À la page 7, quelles colonnes du tableau sont visibles ?', 'manuel.pdf', 'test-alice')
+    assert 'Titre absent' in result.reponse
+    assert 'Libellés visibles' in result.reponse
+    assert result.citations[0].page == 7
+
+
+def test_tableau_absent_des_premiers_candidats_declenche_filtre(monkeypatch):
+    import recherche_multimodale as r
+    appels = []
+    def chercher(question, **kwargs):
+        appels.append(kwargs)
+        return [PRESSION] if kwargs.get('tableaux') else [PIECES]
+    monkeypatch.setattr(r, 'chercher_passages', chercher)
+    monkeypatch.setattr(r, 'reclasser_passages', lambda question, passages, **kwargs: passages)
+    assert r.rechercher('Présente un tableau et ses colonnes.', 'manuel.pdf') == [PRESSION]
+    assert appels[-1]['tableaux'] is True
+
+
+def test_presentation_tableau_respecte_page_demandee(monkeypatch):
+    import agent_maintenance as a
+    monkeypatch.setattr(a, 'rechercher', lambda *args, **kwargs: [PRESSION])
+    result = a.presenter_tableau('Présente le tableau de la page 7.', 'manuel.pdf')
+    assert not result.citations and result.clarification
+
+
+def test_presentation_tableau_conserve_titre_explicite(monkeypatch):
+    import agent_maintenance as a
+    contenu = 'Contexte : Table 1: Pressure and temperature limits\nSeal Code | 1HM\nBQE | 147PSI'
+    monkeypatch.setattr(a, 'rechercher', lambda *args, **kwargs: [('manuel.pdf', 4, 'tableau', contenu, .1)])
+    result = a.presenter_tableau('Présente un tableau et ses colonnes.', 'manuel.pdf')
+    assert 'Titre explicite : Table 1: Pressure and temperature limits' in result.reponse
+    assert 'Seal Code | 1HM' in result.reponse
+
+
 @pytest.mark.parametrize('sortie_incorrecte', [False, True])
 @pytest.mark.parametrize('avec_photo', [False, True])
 def test_generation_pieces_recoit_instruction_et_aucune_pression(identites, monkeypatch, sortie_incorrecte, avec_photo):

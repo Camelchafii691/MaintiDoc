@@ -13,11 +13,11 @@ URL = url_postgres()
 DOCKER = "/Applications/Docker.app/Contents/Resources/bin/docker"
 
 
-def chercher_passages(question, limite=3, *, document=DOCUMENT_DEMO):
+def chercher_passages(question, limite=3, *, document=DOCUMENT_DEMO, tableaux=False):
     vecteurs = encoder_textes([question], requete=True)
     if stockage() == "qdrant":
         from stockage_qdrant import rechercher
-        return rechercher(vecteurs[0], document=document, limite=limite)
+        return rechercher(vecteurs[0], document=document, limite=limite, tableaux=tableaux)
     vecteur = json.dumps(vecteurs[0])
 
     requete = """
@@ -28,6 +28,8 @@ def chercher_passages(question, limite=3, *, document=DOCUMENT_DEMO):
         ORDER BY distance, id
         LIMIT %s
     """
+    if tableaux:
+        requete = requete.replace("WHERE document = %s", "WHERE document = %s AND type = 'tableau'")
 
     try:
         with psycopg.connect(URL, connect_timeout=5) as base:
