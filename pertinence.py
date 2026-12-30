@@ -43,3 +43,46 @@ def selectionner_section(question, passages):
     # pas concurrencer la section explicitement retrouvée.
     sections = [p for p in candidats if contient_titre(p[3])]
     return sections or candidats
+
+
+# Synonymes pour les manuels anglophones. Ne jamais injecter de réponses,
+# de références de produits ou de numéros de page dans la recherche.
+LEXIQUE_TECHNIQUE = (
+    (r"\bauto[ -]?amorc(?:antes?|ants?|age)\b", "self priming"),
+    (r"\b(?:conception|construction)\b", "design"),
+    (r"\broues?\b", "impeller"),
+    (r"\bsolides?\b", "solids"),
+    (r"\b(?:bloqu\w*|blocage|colmat\w*)\b", "clogged"),
+    (r"\bnettoy(?:age|er)\b", "cleaning"),
+    (r"\bliquides?\b", "liquids"),
+)
+
+
+def termes_techniques(question):
+    """Conserver le français et ajouter les équivalents pour la recherche seule."""
+    texte = normaliser(question)
+    if re.search(r"\b(?:sommaire|table of contents|plan du document)\b", texte):
+        return []
+    return [anglais for motif, anglais in LEXIQUE_TECHNIQUE if re.search(motif, texte)]
+
+
+def enrichir_requete(question):
+    texte = normaliser(question).replace("-", " ")
+    termes = [mot for mot in termes_techniques(question)
+              if not re.search(r"\b" + mot + r"\b", texte)]
+    return question + " " + " ".join(termes) if termes else question
+
+
+def prioriser_termes(question, passages):
+    """Faire remonter les correspondances précises en conservant les distances."""
+    termes = termes_techniques(question)
+    if not termes:
+        return passages
+
+    def correspondance(passage):
+        contenu = normaliser(passage[3]).replace("-", " ")
+        trouves = [mot for mot in termes if re.search(r"\b" + mot + r"\b", contenu)]
+        # Un terme isolé comme "design" est insuffisant.
+        return sum(len(mot.split()) for mot in trouves) >= 2 and not est_sommaire(passage[3])
+
+    return sorted(passages, key=correspondance, reverse=True)

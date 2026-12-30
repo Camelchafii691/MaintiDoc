@@ -8,12 +8,19 @@ import psycopg
 DOCUMENT_DEMO = "attention-is-all-you-need.pdf"
 from configuration import url_postgres, stockage
 from vectorisation import encoder_textes
+from pertinence import enrichir_requete, prioriser_termes, termes_techniques
 
 URL = url_postgres()
 DOCKER = "/Applications/Docker.app/Contents/Resources/bin/docker"
 
 
 def chercher_passages(question, limite=3, *, document=DOCUMENT_DEMO, tableaux=False):
+    taille = max(20, limite) if termes_techniques(question) else limite
+    passages = _chercher_vecteurs(enrichir_requete(question), taille, document, tableaux)
+    return prioriser_termes(question, passages)[:limite]
+
+
+def _chercher_vecteurs(question, limite, document, tableaux):
     vecteurs = encoder_textes([question], requete=True)
     if stockage() == "qdrant":
         from stockage_qdrant import rechercher

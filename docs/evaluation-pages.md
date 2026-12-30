@@ -44,3 +44,29 @@ python -m unittest discover -s tests -p test_evaluation_pages.py -v
 ```
 
 Chaque ligne JSON de sortie donne les compteurs et les rangs par question.
+
+## Comparaison après ajout du vocabulaire technique bilingue
+
+Le calcul compare les mêmes extraits et les mêmes questions avec et sans
+enrichissement. La recherche ajoute des équivalents anglais des termes français.
+Dans les 20 meilleurs passages, elle privilégie ceux qui contiennent au moins
+deux mots de ces équivalents, hors sommaires. Le tri conserve l’ordre vectoriel
+au sein de chaque groupe. Les distances restent celles de la recherche vectorielle.
+
+| Lot | Rang 1 avant | Rang 1 après | Trois premiers avant | Trois premiers après |
+|---|---:|---:|---:|---:|
+| Goulds | 7/12 | 10/12 | 10/12 | 12/12 |
+| California Air Tools | 5/8 | 7/8 | 7/8 | 8/8 |
+| Total | 12/20 | 17/20 | 17/20 | 20/20 |
+
+Les questions e04, e10 et c08 passent respectivement des rangs 6, 4 et 4 au
+premier rang. Les questions e09 et c02 passent du deuxième au premier rang.
+Aucun recul de rang sur ces 20 questions. Le lot de validation a servi à choisir
+le vocabulaire. Les résultats décrivent donc un réglage sur le pilote et ne
+mesurent pas la généralisation à de nouveaux manuels.
+
+Les champs JSON `rang_avant`, `top1_avant` et `top3_avant` permettent de
+comparer la référence aux champs `rang`, `top1` et `top3`. Les six tests ciblés
+ont réussi dans Docker. Sur l’index Qdrant du manuel Goulds, la recherche
+multimodale a classé en tête les pages 3, 4, 7 et 7 pour e01, e04, e09 et e10.
+Le second manuel a été mesuré hors index, sans import dans le compte de démonstration.
