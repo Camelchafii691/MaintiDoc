@@ -38,7 +38,8 @@ services:
       OLLAMA_HOST: http://host.docker.internal:11434
       MAINTIDOC_CHAT_MODEL: ${MAINTIDOC_CHAT_MODEL:-qwen3:4b}
       MAINTIDOC_VISION_MODEL: ${MAINTIDOC_VISION_MODEL:-moondream:1.8b}
-      MAINTIDOC_RERANKER: none
+      MAINTIDOC_RERANKER: ${MAINTIDOC_RERANKER:-none}
+      MAINTIDOC_RERANKER_PATH: ${MAINTIDOC_RERANKER_PATH:-models/reranker-reperage-v2}
       HF_HOME: /tmp/huggingface
       OMP_NUM_THREADS: "4"
       MKL_NUM_THREADS: "4"

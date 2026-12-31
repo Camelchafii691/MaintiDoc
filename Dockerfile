@@ -6,7 +6,7 @@ RUN useradd --uid 1000 --create-home maintidoc && mkdir -p /app && chown maintid
 WORKDIR /app
 USER maintidoc
 COPY --chown=maintidoc:maintidoc pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --no-cache
+RUN uv sync --locked --no-dev --no-cache --extra training
 COPY --chown=maintidoc:maintidoc . .
 RUN mkdir -p resultats models /tmp/huggingface && chmod 1777 /tmp/huggingface
 ENV PATH="/app/.venv/bin:$PATH"

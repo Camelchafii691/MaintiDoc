@@ -12,7 +12,7 @@ def charger(modele):
     from sentence_transformers import CrossEncoder
     return CrossEncoder(modele, revision=INITIAL_REVISION if modele == INITIAL else None,
                         max_length=512, device="cpu",
-                        local_files_only=os.getenv("HF_HUB_OFFLINE") == "1")
+                        local_files_only=modele != INITIAL or os.getenv("HF_HUB_OFFLINE") == "1")
 
 
 def reclasser_passages(question, passages, limite=3, *, mode=None):
